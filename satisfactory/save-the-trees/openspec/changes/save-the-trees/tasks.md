@@ -261,6 +261,18 @@ the licence was decided the same hour (D12) and the target requirements are reco
       `scripts/package.ps1` from one target to the three and produce the single combined `SaveTheTrees.zip`;
       verify the zip carries a `WindowsServer` and a `LinuxServer` set of files; then run 6.4 against a local
       Windows dedicated server before claiming server support anywhere. See design D13.
+      Status 2026-12-29 12:44, measured: `scripts/package.ps1 -Server` - UAT `PackagePlugin ... -server
+      -serverconfig=Shipping -serverplatform=Win64 -merge`, the shape of the mod loader's own CI step - exits 0 and
+      stages `SaveTheTrees.zip` (12,894,112 B) plus `SaveTheTrees-WindowsServer.zip` (1,545 B). That WindowsServer
+      package holds only `SaveTheTrees.uplugin` and three content-pak files; there is no `Binaries` entry in it, and
+      no `FactoryServer` tree appears under `Intermediate\Build\Win64` at all (the target trees there are
+      FactoryEditor, FactoryGameEGS, FactoryGameSteam, UnrealEditor and x64). Adding `-servertargetname=FactoryServer`
+      changes nothing. So UBT is never asked to compile the module for a server target - the flag makes the gap
+      visible rather than closing it. Next, in order: pass `-installed` as the CI does, which our call omits; if that
+      does nothing, ask UBT directly with `Build.bat FactoryServer Win64 Shipping -project=... -modules=SaveTheTrees`
+      and find out whether it refuses or whether the plugin is simply not pulled into the server target. The
+      Cross-Compile Toolchain is confirmed absent (`C:\Program Files\Epic Cross Compiler` does not exist), so the
+      Linux half stays behind an install only the user can run.
 - [x] 7.6 Publish the mod under GPL-3.0 and make that visible where the code lives
       Status 2026-12-29 12:40: done at repository level. `LICENSE` (the GPLv3 text, 35,149 bytes, fetched from
       gnu.org) is at the root of `C:\Source\modding`, and both READMEs now name the licence and say where it

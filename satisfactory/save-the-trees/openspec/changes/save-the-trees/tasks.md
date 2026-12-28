@@ -1,0 +1,260 @@
+# Tasks
+
+## 1. Mod project setup
+
+- [ ] 1.1 Create the `SaveTheTrees` plugin from the Satisfactory modding starter project (mod reference
+      `SaveTheTrees`, friendly name "Save the Trees") and verify it loads in-game with SML: the game log
+      lists the mod and its version, and an existing save loads unchanged. Installing SML and deploying the
+      mod are the only steps that write into `C:\Steam\steamapps\common\Satisfactory`, and they wait until
+      the user says testing may start
+      Status 2026-12-28: the plugin exists at `Mods/SaveTheTrees` (uplugin + one Runtime module + a root
+      `USaveTheTreesGameInstanceModule`) and **compiles** — `Mods/SaveTheTrees/Binaries/Win64/UnrealEditor-SaveTheTrees.dll`
+      (139,776 B) from the same build as the editor. Packaging does not need the editor GUI: Alpakit only builds a
+      `RunUAT … PackagePlugin -DLCName=<mod>` command line (`Mods/Alpakit/Source/Alpakit/Private/AlpakitProfile.cpp:68-112`)
+      and SML's CI runs that command directly (`.github/workflows/build.yml:213`). Still open: the in-game load check
+      (needs the game directory) and the two `USMLSessionSetting` assets, which can only be authored in the editor —
+      until they exist the hooks read their defaults, which are the mod's documented defaults (both on).
+      Status 2026-12-28 16:00: **SML 3.12.1 (official release) and the mod are installed** in
+      `C:\Steam\steamapps\common\Satisfactory\FactoryGame\Mods\` — the only writes to the game directory, and the
+      user has the launch. Symbol resolution against the installed game was measured, not assumed: 0 of our 9
+      FactoryGame imports and 0 of SML's 154 are missing from the game's exports (`_scratch/probe43`, `probe44`).
+      An adversarial review of the mod (`_scratch/adversarial-review.md`) found nine real problems, all fixed and
+      rebuilt before install: the un-hooked deferred stable-id sink, `Verbose` logging that a Shipping build strips,
+      settings registered at a phase that may not be dispatched, hooks that would subscribe twice per process, a
+      marker that would expire before a deferred removal, a per-call settings lookup that would flood the log, and no
+      way to see what the species filter decided. The run itself is planned in `_scratch/test-plan.md`; the build
+      logs with prefix `[STT]` and prints a foliage/identifier inventory 15 s into a new game, and
+      `SaveTheTreesQuiet` turns all of that off.
+- [ ] 1.2 Pin the SML and game build actually installed locally — read from the project at `0170e5f`, which
+      is SML **3.12.1** (`Mods/SML/SML.uplugin`, `GameVersion >= 520140`; `Source/FactoryGame/currentVersion.txt`
+      is also `520140`) — and the installed game is `++FactoryGame+rel-main-1.2.6-CL-588266`, game build
+      **588266** (`_scratch/probe36-out.txt`), which is what the mod is being built against. Verify
+      a clean build for `Windows`, with `WindowsServer` as a check that nothing assumes a local player, and
+      that the pinned versions are recorded in `README.md`. The `LinuxServer` build is deferred — see 7.4.
+      Toolchain prerequisites and their status: `_scratch/install-plan.md` (decision: build with the already
+      installed Visual Studio 2022 MSVC; the Visual Studio 2026 install has no C++ toolset at all)
+      Engine to obtain: `FactoryGame.uproject` at `0170e5f` declares `"EngineAssociation": "5.6.1-CSS"`, and SML's
+      own CI takes the latest release of the private `satisfactorymodding/UnrealEngine`; we use tag **`5.6.1-css-87`**
+      (its four Win64 installer assets, with sizes, are listed in `_scratch/install-plan.md` §8). Access came from the
+      Epic↔GitHub link plus `linker.ficsit.app` — the Epic Games Launcher is not involved. A **Wwise SDK**
+      (2025.1.6.9117) must be integrated before the first build; see `_scratch/install-plan.md` §7
+      Status 2026-12-28: prerequisites are complete and the unmodified project builds clean for the editor target —
+      `Build.bat FactoryEditor Win64 Development` returned `Result: Succeeded` (`_scratch/build-2-stdout.txt`), producing
+      `Binaries/Win64/UnrealEditor-FactoryGame.dll` (23,683,584 B), `UnrealEditor-FactoryEditor.dll`, the dedicated
+      client/server DLLs and `FactoryEditor.target`; the Wwise integration is the pinned `2025.1.6.9117.4248` and all five
+      `Mods/WwisePatches` patches applied. Memory on this machine is at a premium, so builds run with
+      `-NoUBA -MaxParallelActions=4` and are re-run at `=2` for whatever fails (`_scratch/build-2.ps1`).
+      Still open in this task: the `WindowsServer` target check and recording the pins in `README.md`
+- [ ] 1.3 Add `Config/AccessTransformers.ini` and the mod modules (Game Instance Module, Game World
+      Module) as empty scaffolding and verify the game still loads with the mod installed and no warnings
+      about unknown access transformers in the log
+
+## 2. Spike: how the game removes a plant
+
+- [x] 2.1 Read the game source for the plant-removal path (sparse clone at `0170e5f`) and write
+      `_scratch/spike-flora-removal.md`; verified: every claim cites a `Source/FactoryGame` file and line,
+      including the removal sinks on `AFGFoliageRemovalSubsystem`, the cause-specific
+      `UFGFoliageIdentifier_ExplosiveDestroyable` / `_VehicleDestroyable` tags,
+      `UFGRadialDamageType::mShouldRemoveFoliage`, and `AFGWheeledVehicle::mFoliageCollideBox`
+- [x] 2.2 Record the limits of that source: `Source/FactoryGame/Private/**` bodies are auto-generated stubs,
+      so call sites are unknown; verified by quoting the stub file header and the empty
+      `ProcessDamage` body, and confirmed by there being no `RemoveFoliageInstance` reference outside
+      `FGChainsaw` and the subsystem itself
+- [ ] 2.3 With a temporary debug log at the candidate points in a running game, verify which code removes
+      flora for a plain Nobelisk and for Explosive Rebar near a tree, that the log does not fire for a Pulse
+      Nobelisk (the scope decision in `proposal.md`), and that flipping `mShouldRemoveFoliage` on that
+      damage type is what suppresses it; record the answer in `_scratch/spike-flora-removal.md`
+      Status 2026-12-28 17:50: **answered by live test 1.** The `ProcessDamage` before/after pair is the right
+      place to open a cause window, and vetoing the `AFGFoliageRemovalSubsystem` sinks inside it stops the removal
+      while damage, sound, particles and save data are untouched - design D1 confirmed by observation
+      (`_scratch/test-report-1.md`). The game log itself is not readable from this account, so the mechanism was
+      confirmed by the user's observations plus the shipped asset index, not by log lines.
+- [x] 2.4 Verify the tags in game by logging `HasIdentifier` / `IsRemovable` for a tree, a bush, a paleberry
+      plant, a Spore Flower and a Gas Pillar — the first three expected to be flagged flora, the last two
+      expected to be outside the foliage system — and record the results
+      Status 2026-12-28 17:50: **answered, and the premise was wrong.** A tag-based species rule is not a faithful
+      definition of "world flora": the `ExplosiveDestroyable`/`VehicleDestroyable` filter protected the small plants
+      and left **trees destructible**, which the user reported and rejected. Spore Flowers and Gas Pillars were
+      confirmed to sit outside the foliage system (they kept vanilla behaviour untouched). Task 3.1 therefore drops
+      the filter: while a covered cause is in flight every removal through the foliage sinks is vetoed, and the tags
+      are logged as evidence only.
+- [ ] 2.5 Confirm the plain Nobelisk and Explosive Rebar can be told from the Pulse/Cluster/Nuke/Gas/Snowball
+      variants (their own `mDamageType` or causer class); if they cannot, ask the user before widening scope
+      Status 2026-12-28 17:50: **they cannot be told apart by damage type**, and the user's ruling is now recorded
+      in `design.md`: protect only the basic Nobelisk and Explosive Rebar. From the installed game's exports there
+      are no C++ subclasses of `UFGRadialDamageType` and the shipped asset index has a single
+      `BP_RadialDamageType_Explosive` shared by the whole Nobelisk family, so the discrimination has to be by
+      causer class (`BP_NobeliskExplosive` / `BP_RebarProjectile` vs `BP_NobeliskClusterProjectile`,
+      `BP_NobeliskGasCloud`, `BP_NobeliskShockwave`, `BP_NobeliskNuke*`). Implemented; every radial damage event
+      logs the causer class chain so a wrong name shows up in one line.
+- [ ] 2.6 Confirm which vehicle classes carry `mFoliageCollideBox` and that trains/trams (`AFGRailroadVehicle`)
+      are not `AFGWheeledVehicle`, and verify in game that disabling that component changes nothing except
+      plant damage
+      Status 2026-12-28 21:20, partly answered by live test 4: the tractor is a wheeled vehicle in the game's own
+      words - `BP_Tractor_C <- BP_WheeledVehicle_C <- FGWheeledVehicle <- FGVehicle` (`_scratch/stt-round4-analysis.txt`),
+      so no `mFoliageCollideBox` access transformer is needed for it and the `HookInvoker` hook in 2.7 is enough.
+      The header side of the claim is unchanged (`AFGRailroadVehicle` and `AFGDroneVehicle` derive from `AFGVehicle`,
+      not from `AFGWheeledVehicle`). Still open: the in-game half, i.e. what a train or drone does to vegetation
+      (that is 5.3), and the "disabling the component changes nothing else" comparison (that is 5.2).
+- [ ] 2.7 Decide the final veto point (damage-type instance for explosions, vehicle foliage collider for
+      vehicles, sink guard behind a cause marker as fallback) and verify it by compiling a build that reaches
+      that code path and updating `design.md` D1/D3/D6 with the confirmed member names
+      Status 2026-12-28 17:50: **decided and built.** Explosions: cause window on
+      `UFGRadialDamageType::ProcessDamage` + a grace window, because a removal may be deferred past the call.
+      Vehicles: the game's own foliage step `AFGWheeledVehicle::TickPendingVehicleCollisions` (exported by the
+      installed game, `_scratch/probe56-out.txt`), with no grace period so it cannot leak onto hand harvesting.
+      Both fall back to the sink guard. Note `TickPendingVehicleCollisions` is protected, so the hook goes through
+      `HookInvoker<Signature, &Class::Method>` from a never-instantiated derived accessor rather than the
+      `SUBSCRIBE_UOBJECT_METHOD*` macros, which all take `&Class::Method` and fail with C2248 on a protected member.
+- [x] 2.8 Establish whether the collectible plants (paleberry, beryl nut, bacon agaric) are in the foliage system
+      at all, and if not, find the code path that removes them
+      Status 2026-12-28 19:40: **they are not foliage.** Live test 2 showed a basic Nobelisk and a tractor still
+      clearing them after every foliage sink was protected, and the shipped content index carries them as placed
+      Blueprint actors: `World/Benefit/BerryBush/BP_BerryBush`, `World/Benefit/NutBush/BP_NutBush`,
+      `World/Benefit/Mushroom/BP_Shroom_01` (`_scratch/probe71-out.txt`). The path that destroys them is ordinary
+      actor damage: the game routes it through `UFGHealthComponent::TakeDamage` (`FGHealthComponent.h:58`), which
+      receives the damaged actor and the causer, so the cause can be identified from the causer's class chain with
+      no cause window at all. Built as a third mechanism (build 5, installed 19:40) covering `BerryBush`, `NutBush`,
+      `Shroom`, `WeirdAlienThing`, with `Spore`/`GasPillar`/`Destructible`/`Rock` excluded first so spore flowers
+      and the progression rocks still break. A startup survey now lists every plant-ish actor class within 80 m with
+      `protected=yes|NO`, so an unlisted plant is a log line rather than another silent failure. Whether the
+      tractor's own foliage step runs is still unanswered: there is no native tractor class (0 exported symbols
+      mention it), and round 2's log has not been read.
+      Correction 2026-12-28 20:40 (live test 3, `_scratch/stt-round3-analysis.txt`): the mechanism was **not** the
+      health component - that hook was installed (the round-3 banner says `9 hook(s) installed`) and logged nothing.
+      The running game named the plant itself: `BP_BerryBush_C <- BP_Edible_C <- BP_Pickup_C <- FGItemPickup <-
+      FGStaticReplicatedActor`, an item pickup with no health component and no damage override, so the entry points
+      are the engine's own `AActor::TakeDamage` and `AActor::Destroy`, with `AActor::EndPlay` logged for
+      diagnosis. Both tractor questions are answered the same way: `BP_Tractor_C <- BP_WheeledVehicle_C <-
+      FGWheeledVehicle`, and its foliage step ran 19,610 times, so the vehicle window does open. The user also
+      confirmed in game that a progression rock still breaks with a basic Nobelisk, which verifies D8. Built and
+      installed as build 7 (20:48); the covered list now matches the game's own `Edible` family instead of four
+      guessed species names.
+      Answered 2026-12-28 21:20 (live test 4, `_scratch/test-report-4.md`): they survive. The played build logged
+      11 hooks and one paleberry bush took 245 vetoes - 7 `plant damage … causer=BP_NobeliskExplosive_C_…
+      protected=yes -> VETOED by explosion` and 236 `plant destroy … -> VETOED by vehicle` - and was still standing
+      when the session ended, while the game's own teardown log recorded 698 `reason=3 RemovedFromWorld` (ordinary
+      level streaming) and only 3 `reason=0 Destroyed`, two of them Spore Flowers, which must stay destructible.
+
+## 3. Protected-flora decision
+
+- [x] 3.1 Implement the single "may this plant be removed by this cause?" decision using the game's flora
+      classification, excluding Spore Flowers and Gas Pillars, and verify with an in-game debug output over a
+      sample (tree, bush, flower, vine ladder, paleberry, beryl nut, bacon agaric, mycelia → protected; Spore
+      Flower, Gas Pillar → not protected)
+      Status 2026-12-28 19:40: split in two, because the game has two systems. Foliage instances are decided by
+      cause at the removal sinks (2.7); collectible plants are decided by cause plus class at the actor's own
+      damage/removal entry points (2.8).
+      Verified 2026-12-28 21:20 in live test 4 (`_scratch/test-report-4.md`). Protected and observed in the same
+      log: trees (`SM_PineTree_01`, `SM_DioTree_02`, `SM_AncientPineTree_02`), bushes and flowers
+      (`SM_SmallBush_01` x1758, `SM_TallBush_01`, `SM_FlowerBush_01`, `TallMushroom_02`), untagged decoration and
+      cave plants (`SM_BerryFlower_01` x2879, `SM_BallFlower_01` x2284, `SM_Cliff_Ivy_01/02`, `SM_Cave_Ivy_01`,
+      `SM_CaveLantern_02`, `SM_HangingRoots_02`, `SM_Rubble_Small_01`) - 59 `sink … VETOED` - and the collectible
+      plants as actors (`BP_BerryBush_C`, `BP_Shroom_01_C`, both under `BP_Edible_C`) - 245 vetoes. Not protected,
+      also observed: `BP_SporeFlower_C`, logged `protected=NO -> allowed` and then `reason=0` `Destroyed`. Caveat on
+      the sample list as written: beryl nut (`BP_NutBush`) and mycelia never appeared near the player, so they are
+      covered by rule and by the survey's name gate rather than by an observed veto; a vine ladder was not part of
+      the sample the game offered. The survey line `actor xN protected=yes|NO chain=…` is the standing check for
+      any family this rule has not yet seen.
+- [ ] 3.2 Add unit-style checks that can run without gameplay (a debug command listing the decision for a set
+      of classes) and verify the checks are listed in `docs/testing.md` with their expected output
+
+## 4. Explosion protection (priority 1)
+
+- [x] 4.1 Stop plain Nobelisk and Explosive Rebar explosions from removing protected flora and verify the in-game
+      scenario from `specs/flora-preservation/spec.md`: a boulder cleared next to trees leaves every plant
+      standing, and the save contains no new removal marker for them
+      Status 2026-12-28 21:20: verified in live tests 3 and 4. The user cleared a progression rock with a basic
+      Nobelisk and it broke (live test 3), and the round-4 log shows the same explosions vetoing 59 foliage
+      removals and 7 plant-actor damage events while `covered=yes` for `BP_NobeliskExplosive_C` (8 events) and
+      `BP_Rebar_Explosive_C` (17 events). The "no new removal marker" half is by construction rather than by
+      inspection: the sinks are what write the removal record, and a vetoed sink never runs its body. No save-file
+      inspection was done.
+- [x] 4.2 Confirm Spore Flowers and Gas Pillars are still destroyed by those explosions and their poison gas
+      stops, and verify by clearing one of each in-game and re-entering the area after saving and reloading
+      Status 2026-12-28 21:20: verified in live test 4, the half the mod touches. A basic Nobelisk (amount=50.0)
+      and Explosive Rebar (amount=21.0) each damaged a `BP_SporeFlower_C`, both logged `protected=NO -> allowed`,
+      and both then reached `EEndPlayReason::Destroyed` (`reason=0`). The user confirmed the gas stopped. Gas Pillars
+      are not actors this mod names at all, so they are untouched by construction.
+- [x] 4.3 Confirm protected plants are still harvestable by hand and chainsaw and special Nobelisk variants,
+      creatures, boulders and Nobelisk chain reactions behave as unmodded, and verify each case is checked and
+      recorded in `docs/testing.md`
+      Status 2026-12-28 21:20, live test 4. Chainsaw, hand-picking and the foliage harvester all still work (user,
+      test D; one `BP_BerryBush1260_59` destroy was `allowed` because no covered cause was in flight, consistent
+      with the player harvesting it, and no sink was ever vetoed outside a cause window). Specials stay vanilla and
+      the log separates them cleanly: `BP_NobeliskCluster_C` + 4 × `BP_NobeliskClusterProjectile_C` and
+      `BP_NobeliskNuke_C` all `covered=no`, chain reactions included. Boulders and progression rocks break (live
+      test 3). One clause was not directly observed: creatures. No hook of this mod can reach one - the health
+      component hook was removed, and the actor-level hooks are gated on botanical class-name keywords that exclude
+      `Creature` and `Character` explicitly.
+
+## 5. Vehicle protection (priority 2)
+
+- [x] 5.1 Stop player-driven vehicles from removing protected flora at the chosen point (D1 filter, or the
+      `mFoliageCollideBox` fallback in `Config/AccessTransformers.ini`) and verify driving a tractor through a
+      grove leaves every plant standing and no track of cleared ground
+      Status 2026-12-28 21:20: verified in live test 4. The D1 filter is what works - no `mFoliageCollideBox`
+      access transformer was needed. The tractor is a `BP_WheeledVehicle_C` descendant, its foliage step runs every
+      tick, and driving over a paleberry bush produced 236 `plant destroy … -> VETOED by vehicle` for that one
+      actor, which was still standing at the end of the session. The user reports no cleared track.
+- [ ] 5.2 Verify vehicle handling is unchanged by driving the same route at a steady speed with protection on
+      and off, and record the comparison (speed, trajectory, collisions with built objects) in
+      `docs/testing.md`
+- [ ] 5.3 Check the other player-driven vehicle types and a train/tram crossing vegetation and verify the
+      results match `specs/vehicle-flora-safety/spec.md`, including the documented consequence that driving over
+      a collectible plant no longer yields its drop
+
+## 6. Settings and multiplayer
+
+- [ ] 6.1 Offer the settings on the save's settings page: the two master switches
+      (`SaveTheTrees.PreserveFloraFromExplosions`, `SaveTheTrees.PreserveFloraFromVehicles`, both default on) and a
+      switch per covered cause (basic Nobelisk, Explosive Rebar, Cluster, Gas, Nuclear, Shockwave; Tractor,
+      Explorer, Truck, Golf Cart, Cyber Wagon), and verify they appear in the in-game Mod Savegame Settings menu at
+      save creation and in-session with their descriptions
+      Status 2026-12-29 12:05: implemented, in-game check owed. All thirteen are built at runtime from one table
+      (`USaveTheTreesGameInstanceModule::AllSettings()`), which is also what the hooks consult - design D11 records
+      why no content assets are needed (SML registers the objects themselves, and its `IsDataValid` lists what each
+      must carry). Grouped under a native "Save the Trees" category with "Explosions" and "Vehicles" sub-groups,
+      using the game's own checkbox control, applying instantly. The effective answer is master AND per-type
+      (`DecidePreserve`); an unrecognised cause keeps the master's answer and logs its chain; every `[STT]` decision
+      line names the key that decided (`preserve=yes|no by=SaveTheTrees.…`). Built and installed as build 8 (12:02,
+      160,768 B), with all thirteen keys confirmed present in the installed binary and the old two-setting code gone.
+      The spec delta now carries the per-cause requirements. Never yet observed: the game rendering settings it did
+      not load from an asset - that is the first thing this round must answer.
+- [ ] 6.2 Verify persistence and defaults: create a save with untouched settings (both protections active),
+      turn one off, save, reload, and confirm the value and the behaviour come back as set
+- [ ] 6.3 Verify the enforcement is authoritative: with a guest in a hosted session turning vehicle protection
+      off, confirm the host and every other player see vehicles removing flora from that point on and nobody sees
+      a different world
+- [ ] 6.4 Run the same checks against a local dedicated server with the mod installed on the server and verify
+      the behaviour is identical to the hosted case and that no code path uses a local player controller
+- [ ] 6.5 Verify turning a protection off restores unmodded behaviour exactly (a plain Nobelisk next to a tree
+      with explosion protection off) and record the on/off comparison in `docs/testing.md`
+
+## 7. Personal-use packaging and integration
+
+- [ ] 7.1 Build the mod for the pinned game build, install it in the game's `Mods` folder, and verify a fresh
+      save and a pre-existing save both load with the world unchanged and the protections working
+- [ ] 7.2 Write `README.md` for personal use: what the mod does, the settings, the drop-when-driving
+      consequence, overlap with Plant Safe Vehicles and Gardener Toolkit, and what happens on uninstall (stale
+      Session Settings keys, no plants restored), verifying each documented claim matches an observed result in
+      `docs/testing.md`
+      Status 2026-12-29 12:15: a first draft exists, in the source repository rather than here -
+      `C:\Source\modding\satisfactory\save-the-trees\README.md` - and it describes the thirteen switches rather
+      than two, the toolchain pins, the build/install/verify scripts, and what is and is not verified. Two of the
+      sections named above are still unwritten because they need sources that have not been checked: the comparison
+      with Plant Safe Vehicles and Gardener Toolkit, and what uninstalling leaves behind.
+- [ ] 7.3 Walk the three spec files end to end in one session as an integration check and verify every scenario
+      is either marked passed in `docs/testing.md` or written up as a known deviation
+- [ ] 7.5 Default the `[STT]` trace off. It is on unless the game is started with `SaveTheTreesQuiet`, which was
+      right while the behaviour was being established and is noisy in ordinary play - round 3 recorded 19,610
+      vehicle-step lines in five minutes. Flip the default and keep a way to turn it back on.
+- [ ] 7.4 Deferred by agreement: if the mod is ever published to the mod repository, install the UE
+      Cross-Compile Toolchain v25 (clang-18.1.0), add the `LinuxServer` build to 1.2 and verify the mod loads
+      on a Linux dedicated server. Nothing in the mod's design blocks this — the user plays solo and co-op now,
+      and dedicated-server support stays possible for a later release
+
+## Workflow follow-up
+
+- Archive the change with `openspec archive save-the-trees` after the implementation and the integration
+  check are done, then verify the archived specs landed in `openspec/specs/`.

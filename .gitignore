@@ -1,0 +1,10 @@
+﻿# Built by Unreal Build Tool inside an SML checkout, never here.
+Binaries/
+Intermediate/
+Saved/
+
+# Local, per-machine.
+*.suo
+*.user
+.vs/
+.vscode/

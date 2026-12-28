@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Configuration xmlns="https://www.unrealengine.com/BuildConfiguration">
+  <BuildConfiguration>
+    <!-- VINDICER-003 runs a ~48 GB local model, so commit memory is scarce:
+         UBA's session server refuses to start any action under that pressure (the build stalls at
+         "Delaying N processes from spawning due to memory pressure"), and 4 parallel cl.exe is the most
+         that fits before C1060 "compiler is out of heap space". Verified against the engine source:
+         Engine/Source/Programs/UnrealBuildTool/Configuration/BuildConfiguration.cs:56 bAllowUBAExecutor,
+         :121 MaxParallelActions. Location of this file: System/XmlConfig.cs:122 (project scope =
+         <projectRoot>/Saved/UnrealBuildTool/BuildConfiguration.xml). -->
+    <bAllowUBAExecutor>false</bAllowUBAExecutor>
+    <MaxParallelActions>4</MaxParallelActions>
+  </BuildConfiguration>
+</Configuration>

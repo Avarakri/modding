@@ -281,6 +281,15 @@ the licence was decided the same hour (D12) and the target requirements are reco
          `echo %LINUX_MULTIARCH_ROOT%` as the way to confirm it landed. Absent here: no
          `C:\Program Files\Epic Cross Compiler`. This unblocks Linux only - it does not fix the missing WindowsServer
          binary recorded above.
+         The file itself, checked live from this machine at 12:58: `https://cdn.unrealengine.com/CrossToolchain_Linux/
+         v25_clang-18.1.0-rockylinux8.exe` answers 200 with 946,496,944 bytes (0.88 GB), Last-Modified 2025-04-30.
+         Two warnings from the Epic forum thread "UE5.6 Linux - wrong Cross-Compile Toolchain", both worth having when
+         the Linux build is attempted: in June 2025 that v25 link served a v23 payload, so confirm what actually
+         installed rather than trusting the file name; and cross-compiling hits a known UnrealBuildTool crash
+         (`ASSERT: Access violation` in `_mi_free_block_mt`, attributed to UbaDetours plus Windows KB5058499) whose
+         workaround is `<bAllowUBAExecutor>false</bAllowUBAExecutor>` in the UnrealBuildTool BuildConfiguration.xml -
+         we already keep such a file in `scripts\`, so that is our knob, not the user's. Wrong-toolchain builds fail
+         with `fatal error: 'type_traits' file not found`.
       2. A **Satisfactory dedicated server** to run 6.4 against. None installed: the Steam library at `C:\Steam`
          holds the game (`appmanifest_526870.acf`, `common\Satisfactory`) and no dedicated-server app, and the docs
          tell you to set up "a copy of the vanilla dedicated server" before installing mods on one. That install is

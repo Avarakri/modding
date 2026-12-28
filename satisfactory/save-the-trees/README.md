@@ -102,7 +102,7 @@ line to silence it.
 ## Where the design and the reasoning live
 
 `openspec/` is an [OpenSpec](https://github.com/Fission-AI/OpenSpec) project holding this change: `proposal.md`
-(why), `design.md` (the decisions D1–D11, each with the evidence that forced it), `specs/` (the behaviour, as
+(why), `design.md` (the decisions D1–D13, each with the evidence that forced it), `specs/` (the behaviour, as
 requirements and scenarios) and `tasks.md` (the work, with dated results).
 
 ```
@@ -121,3 +121,24 @@ gas pillars still break, the chainsaw and hand-harvesting still work, and progre
 The thirteen settings above compile, package and install; whether the game renders them as built-at-runtime
 objects, and the per-type switches under load, are the subject of the next test round, so this version should
 be treated as pre-release.
+
+## What publishing still needs
+
+The scripts build one target today: the Windows Steam client, Shipping. A mod on ficsit.app is expected to be
+compiled for three — Windows client (Steam and Epic variants), Windows Server and Linux Server — and the site
+shows per-version dedicated-server support as a tick or a cross, so shipping one target reads as no server
+support. Cross-compiling the C++ needs the Unreal Cross-Compile Toolchain v25 (clang-18.1.0), which the
+modding docs name for this engine version. Design decision D13 records the requirements and the order of work;
+tasks 7.4–7.8 track it. Also open before any public build: turning the `[STT]` trace off by default.
+
+One dedicated-server quirk is worth knowing in advance: the server's own save-creation screen cannot set mod
+savegame settings, so on a server a save has to be created client-side with the settings wanted and then
+uploaded. These settings apply instantly mid-session, which is the part that does work on a running server.
+
+## Licence
+
+Copyright (c) 2026 Avarakri. GPL-3.0, the same licence as SML — the full text is `LICENSE` at the repository root. The mod links against SML, which is
+GPL-3.0, and the other large C++ mod in the same position (FicsIt-Networks) is licensed the same way; the mod
+repository itself stores no licence, so this is a choice about what others may do with the code rather than a
+submission requirement. In short: use it, change it, redistribute it, but pass the same terms on and keep the
+source available. The game and SML themselves are not covered by this licence.

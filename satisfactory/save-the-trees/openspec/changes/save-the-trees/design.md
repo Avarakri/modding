@@ -440,3 +440,69 @@ code disagreeing. What it does not remove: verification that the game renders ob
 that is the first thing the next test round has to answer. If the page comes up empty, the fallback is the
 commandlet route, whose recipe (asset fields, category assets as Blueprints of `FGUserSettingCategory`, the
 `SettingsWidgetLocationDescriptor` struct) was recorded while measuring this.
+
+---
+
+## Decision D12 (2026-12-29 12:35): publish under GPL-3.0, the same licence SML carries
+
+The user's intent changed from personal use to a public release, which raises a licence. Asked with the routes and
+their costs spelled out, they chose **GPL-3.0, the same licence as SML**.
+
+What was measured before asking, rather than assumed:
+
+- **SML is GPL-3.0** — `api.github.com/repos/satisfactorymodding/SatisfactoryModLoader/license` returns
+  `spdx_id: GPL-3.0`, and its `LICENSE.txt` is the GPLv3 text. **FicsIt-Networks**, the other large C++ mod looked
+  at, is also GPL-3.0. That is two observations of the closest neighbours, not a survey of the mod repository.
+- **The mod repository asks for no licence and stores none.** Introspecting the live SMR v2 API
+  (`api.ficsit.app/v2/query`) shows no `license` field on `Mod` or on `Version` — `Mod` exposes
+  `name/description/source_url/mod_reference/tags/compatibility/versions/...`, `Version` exposes
+  `version/sml_version/game_version/targets/link/dependencies/...`. The upload and release docs name no licence
+  either; what they do say is "We strongly encourage you to release your source code".
+- So this is a norm question, not a requirement, and the user's own preference decided it.
+
+Practical consequences in this repository:
+
+- `LICENSE` (the GPLv3 text, 35,149 bytes, fetched from gnu.org) sits at the **repository root**. It currently covers
+  `satisfactory/save-the-trees/`; if a future mod in this repository needs different terms it gets its own
+  `LICENSE` in its own folder, and that file wins for that folder.
+- The mod README names the licence and the copyright holder, so a copy of the plugin folder on its own still says
+  what applies.
+- No source header comments were added: a single LICENSE file at the root of a small module is enough for a reader,
+  and per-file headers would be 6 more places to keep in step.
+
+Not claimed here: whether linking against a GPL-3.0 loader would legally force this mod to be GPL anyway. That was
+not needed for the decision, and no source in this record settles it.
+
+## Decision D13 (2026-12-29): a public release means three build targets, and a Linux toolchain
+
+The user asked whether "a real mod" needs Linux support for dedicated servers. It does, and this is measured from the
+modding documentation rather than guessed:
+
+- A mod must be **compiled per target**: *Windows* (the client people play, with separate Steam and Epic variants),
+  *Windows Server*, and *Linux Server* — "This is what most dedicated servers will be running, especially those
+  hosted by third party services". The docs' advice is to check all three release targets, and "If you leave out one
+  of these targets, the mod will not work on that platform".
+- ficsit.app shows per-version **Server** support as a tick or a cross, so shipping Windows-only is visible to users
+  and reads as unsupported. SML 3.7.0 onward compiles mods for dedicated servers.
+- Cross-compiling the C++ needs the **Unreal Cross-Compile Toolchain v25 (clang-18.1.0)**, which the Required Software
+  page names for the current engine (`Unreal Engine 5.6.1 with custom changes`, i.e. the `5.6.1-css` engine already
+  pinned in the README). It is a Windows installer, so installing it is the user's action; everything after that is
+  scripts.
+
+Consequences for the tooling, in order of dependency:
+
+1. `scripts/package.ps1` currently packages one target (`FactoryGameSteam`, Shipping). It needs to drive the three
+   targets the way Alpakit Release does, and produce the single combined `<ModReference>.zip` that ficsit.app wants
+   (the docs: the combined zip "contains the files for each target platform combined into one ready-for-upload
+   package" — and it is the largest zip in `Saved/ArchivedPlugins/<Mod>/`).
+2. The uplugin then carries release fields: `SemVersion` 1.0.0 for a first public release (a major version of 0 makes
+   `^` ranges behave counter-intuitively), `Version`/`VersionName` matching it, `GameVersion` `>=` the build actually
+   tested on, SML as a `^3.12.1` dependency, the UBT module entry (already present), and `IsBetaVersion` off. The
+   SMR uplugin validator on its help page is the check.
+3. **Dedicated-server behaviour of these settings is a real risk, not a formality.** The docs say mod *savegame*
+   settings cannot be set on the server's own save-creation screen (workaround: create the save client-side and
+   upload it), and that there is no remote UI for mod *config* files on a server. Our settings are session-wide and
+   apply instantly, which is the shape that can be changed mid-session, but the host is what enforces them — task 6.4
+   is the check that nothing on a server path assumes a local player controller or a client-side settings widget.
+4. Task 7.5 (trace off by default) must be done before a public build: the logging that was right while the behaviour
+   was being established would bury a stranger's log file.

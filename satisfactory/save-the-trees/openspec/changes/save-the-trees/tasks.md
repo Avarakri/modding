@@ -231,7 +231,11 @@
 - [ ] 6.5 Verify turning a protection off restores unmodded behaviour exactly (a plain Nobelisk next to a tree
       with explosion protection off) and record the on/off comparison in `docs/testing.md`
 
-## 7. Personal-use packaging and integration
+## 7. Packaging for a public release
+
+Status 2026-12-29 12:35: the intent for this section changed. The user said "My plan is to release this like a real
+mod for others to use", which brings the dedicated-server targets and the repository's publishing fields into scope;
+the licence was decided the same hour (D12) and the target requirements are recorded as D13.
 
 - [ ] 7.1 Build the mod for the pinned game build, install it in the game's `Mods` folder, and verify a fresh
       save and a pre-existing save both load with the world unchanged and the protections working
@@ -249,10 +253,33 @@
 - [ ] 7.5 Default the `[STT]` trace off. It is on unless the game is started with `SaveTheTreesQuiet`, which was
       right while the behaviour was being established and is noisy in ordinary play - round 3 recorded 19,610
       vehicle-step lines in five minutes. Flip the default and keep a way to turn it back on.
-- [ ] 7.4 Deferred by agreement: if the mod is ever published to the mod repository, install the UE
-      Cross-Compile Toolchain v25 (clang-18.1.0), add the `LinuxServer` build to 1.2 and verify the mod loads
-      on a Linux dedicated server. Nothing in the mod's design blocks this — the user plays solo and co-op now,
-      and dedicated-server support stays possible for a later release
+- [ ] 7.4 Package all three release targets and verify the mod loads on a dedicated server. No longer deferred:
+      the release docs are explicit that a mod must be compiled per target — Windows client (Steam and Epic variants),
+      Windows Server, Linux Server — and "If you leave out one of these targets, the mod will not work on that
+      platform". Steps, in order: install the Unreal Cross-Compile Toolchain v25 (clang-18.1.0), which the Required
+      Software page names for this `5.6.1-css` engine (a Windows installer, so the user runs it); extend
+      `scripts/package.ps1` from one target to the three and produce the single combined `SaveTheTrees.zip`;
+      verify the zip carries a `WindowsServer` and a `LinuxServer` set of files; then run 6.4 against a local
+      Windows dedicated server before claiming server support anywhere. See design D13.
+- [x] 7.6 Publish the mod under GPL-3.0 and make that visible where the code lives
+      Status 2026-12-29 12:40: done at repository level. `LICENSE` (the GPLv3 text, 35,149 bytes, fetched from
+      gnu.org) is at the root of `C:\Source\modding`, and both READMEs now name the licence and say where it
+      applies. Chosen by the user from the options in D12, after measuring that SML and FicsIt-Networks are both
+      GPL-3.0 and that ficsit.app stores no licence at all. Still owed: pointing the mod page's source link at a
+      public repository (7.8).
+- [ ] 7.7 Set the release fields in `SaveTheTrees.uplugin` and verify them with the SMR uplugin validator:
+      `SemVersion` 1.0.0 with `Version` 1 and a matching `VersionName` (the docs warn that a major version of 0
+      makes `^` ranges behave oddly), `GameVersion` `>=` the game build actually tested on, SML listed as `^3.12.1`,
+      `IsBetaVersion` false, and `DocsURL`/`SupportURL` pointing at the public repository once it exists. The file is
+      already correct in shape — it declares the UBT module and depends on SML `^3.12.1` — it is the version numbers
+      and the beta flag that still say "private".
+- [ ] 7.8 Write the mod repository page and upload the combined zip: mod reference `SaveTheTrees` (immutable once
+      created, and it must match the plugin folder and C++ source folder, which it does), name, short description,
+      full description in Markdown covering what the mod does, the thirteen switches and their defaults, the
+      drop-when-driving consequence, screenshots of the settings page and of a protected grove, a source link, an
+      icon, and the compatibility state set to Works for the branches tested. A C++ upload goes through automated
+      approval (the docs say about 1–3 minutes). Before this, 7.4 and 7.7 have to be done, and 7.5 so the shipped
+      build is quiet by default.
 
 ## Workflow follow-up
 

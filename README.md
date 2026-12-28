@@ -14,3 +14,11 @@ checkout (for Satisfactory, an SML clone), and the READMEs say exactly where to 
 
 Nothing here is built in place — `Binaries/`, `Intermediate/` and `Saved/` are generated in that checkout and
 are ignored.
+
+## Licence
+
+Copyright (c) 2026 the authors of each mod. Everything in this repository is licensed under the GNU General
+Public License v3.0 — see `LICENSE` in this directory. A mod folder may carry its own `LICENSE`, in which case
+that file governs that folder. The games and engines this code builds against are not covered by it: the Satisfactory
+mods here link against SML, which is itself GPL-3.0, and depend on a proprietary game and a proprietary custom
+Unreal Engine build.

@@ -273,6 +273,32 @@ the licence was decided the same hour (D12) and the target requirements are reco
       and find out whether it refuses or whether the plugin is simply not pulled into the server target. The
       Cross-Compile Toolchain is confirmed absent (`C:\Program Files\Epic Cross Compiler` does not exist), so the
       Linux half stays behind an install only the user can run.
+      Status 2026-12-29 12:55, what a full release needs installed, checked on this machine:
+      1. The Unreal **Cross-Compile Toolchain v25 (clang-18.1.0-based)** for the Linux Server target. Epic's "Linux
+         Development Requirements" version table names exactly that for UE 5.6 and warns that v24 (clang 19) has
+         undefined behaviour on 5.6; the download links are in that page's table. The modding Required Software page
+         says the same v25 for this 5.6.1-css engine and that the installer's default options are fine. Epic gives
+         `echo %LINUX_MULTIARCH_ROOT%` as the way to confirm it landed. Absent here: no
+         `C:\Program Files\Epic Cross Compiler`. This unblocks Linux only - it does not fix the missing WindowsServer
+         binary recorded above.
+      2. A **Satisfactory dedicated server** to run 6.4 against. None installed: the Steam library at `C:\Steam`
+         holds the game (`appmanifest_526870.acf`, `common\Satisfactory`) and no dedicated-server app, and the docs
+         tell you to set up "a copy of the vanilla dedicated server" before installing mods on one. That install is
+         for verification, not for producing packages. Putting the mod on it the way players do wants SMM 3+ or
+         ficsit-cli; neither leaves a trace in this service account's profile, though the interactive user may have one.
+      3. Nothing else. The engine (`C:\Applications\Unreal Engine - CSS`), Wwise (via `wwise-cli`), .NET and the MSVC
+         toolchain are present, and every build so far has linked. The docs prefer Visual Studio 2022 over the
+         installed 2026 for editor conveniences we do not use; no evidence we need it, so it stays a fallback only if
+         some future build complains about the toolset.
+      What the repository expects is now known: the multi-target zip must directly contain exactly three folders -
+      `Windows`, `WindowsServer`, `LinuxServer` - with no extra layer between, after which the upload screen reports
+      "Targets: LinuxServer, Windows, WindowsServer" (ContentLib's "Publish your Mod" page spells that out and shows
+      the parsed output; the SMR upload page says to choose the `YourModReference.zip` that "contains the files for
+      each target platform combined"). Our `-merge` output already has that shape for the two Windows halves, so no
+      extra packaging is needed for the structure itself. One thing still to confirm before 7.8: whether an Epic Games
+      Store client needs a separately named binary. There is no Epic folder in the expected structure, yet our DLL is
+      `FactoryGameSteam-SaveTheTrees-Win64-Shipping.dll`. Settle it by downloading a published C++ mod's
+      multi-target package from ficsit.app and listing what sits inside its `Windows` folder, not by guessing.
 - [x] 7.6 Publish the mod under GPL-3.0 and make that visible where the code lives
       Status 2026-12-29 12:40: done at repository level. `LICENSE` (the GPLv3 text, 35,149 bytes, fetched from
       gnu.org) is at the root of `C:\Source\modding`, and both READMEs now name the licence and say where it

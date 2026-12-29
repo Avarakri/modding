@@ -2,6 +2,12 @@
 
 A Satisfactory mod that stops explosions and player-driven vehicles from destroying plants.
 
+Source: <https://github.com/Avarakri/modding> - this folder is the whole project: the plugin source, the build
+scripts, and the design record. Questions and bug reports go to
+[issues](https://github.com/Avarakri/modding/issues). The mod page on [ficsit.app](https://ficsit.app) comes when
+the release is uploaded; its link will be added here and in the `.uplugin`, whose `DocsURL` and `SupportURL`
+already point at the repository.
+
 World flora — trees, bushes, ferns, cave plants, ivy, and the harvestable bushes — stays standing when a
 Nobelisk goes off next to it or when you drive into it. Spore Flowers and Gas Pillars keep their normal
 behaviour, because the game treats them as destructible props rather than foliage, and the rocks that hold

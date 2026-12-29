@@ -57,12 +57,21 @@ protected plants by picking them or cutting them, exactly as in the unmodded gam
 
 ### Requirement: Everything else in the world is unchanged
 Interactions that are not plant removal by a covered source SHALL behave as in the unmodded game,
-including creatures, buildings, resource nodes, cracked boulders, other equipment and the special
-Nobelisk variants (Pulse, Cluster, Nuke, Gas, Snowball).
+including creatures, buildings, resource nodes, cracked boulders and other equipment. Which explosion sources
+are covered is set by the settings spec, not here.
 
-#### Scenario: A special Nobelisk variant keeps its vanilla effect
-- **WHEN** the pioneer detonates a Pulse Nobelisk next to flora
-- **THEN** that flora behaves as it does in the unmodded game
+#### Scenario: A Nobelisk variant with no switch keeps its vanilla effect
+- **WHEN** the pioneer detonates a Pulse or Snowball Nobelisk next to flora
+- **THEN** that flora behaves as it does in the unmodded game, because the mod has no switch for that variant
+  and so does not treat it as a covered source
+
+#### Scenario: A Nobelisk variant that has a switch is covered while it is on
+- **WHEN** the pioneer detonates a Cluster, Gas, Nuclear or Shockwave Nobelisk while that variant's switch is on
+- **THEN** the surrounding flora is left standing, like any other covered source
+
+(Corrected 2026-12-29, on the coverage check: this requirement used to name all the special variants as
+behaving unmodded, which stopped being true when the defaults were changed to protect every cause the mod can
+protect - design D10 as revised, round 7.)
 
 #### Scenario: Creatures are unaffected
 - **WHEN** a protected explosion goes off near a creature

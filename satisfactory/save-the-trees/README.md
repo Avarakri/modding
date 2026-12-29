@@ -104,7 +104,8 @@ species: most plants in the world carry no identifying tag at all, which is what
 approach got wrong.
 
 The mod logs to the log category `SaveTheTrees` with the prefix `[STT]`. In a normal session that is a handful of
-lines: which build loaded, and what the save held and restored. Add `SaveTheTreesTrace` to the game's command line
+lines: which build loaded, what the save held and restored, and the first time it meets an explosion or vehicle it
+has no rule for - which it still handles, using the master switch, and says so once. Add `SaveTheTreesTrace` to the game's command line
 (a Steam launch option) to get the full decision trace - every plant the mod protected, and which setting decided it.
 That is what the development rounds were run with, and it is what makes a bug report like "one particular plant still
 breaks" answerable.
@@ -139,7 +140,8 @@ them.
 
 Still pre-release: a multi-player and dedicated-server check is outstanding, the `[STT]` trace is still on by default,
 and one detail of the in-game settings page has not been looked at since it was changed. What was checked by playing
-rather than by a log line is listed as such in `docs/testing.md`.
+rather than by a log line is listed as such in `docs/testing.md`, which also carries a row-by-row table of what each
+spec promises against what has actually been observed, so the gaps are written down rather than assumed away.
 
 ## What publishing still needs
 

@@ -53,6 +53,11 @@ turning a master off SHALL disable the causes beneath it without discarding thei
 For a cause of the kind a master switch governs that the mod has no separate switch for, the master
 switch SHALL decide, and the mod SHALL record in its log what kind of cause that was.
 
+#### Scenario: That record is visible without turning anything on
+- **WHEN** an unlisted cause is answered in a session started without `SaveTheTreesTrace`
+- **THEN** the cause is still named once in the log, because it is the one decision line deliberately left outside
+  the opt-in trace (task 7.5), bounded to the first sighting of each distinct cause and to twenty of them
+
 #### Scenario: A cause the mod has not seen
 - **WHEN** an explosion the mod does not name clears foliage and explosion protection is on
 - **THEN** the plants are preserved anyway, and the log names the cause so a switch can be added for it
@@ -106,10 +111,16 @@ present the protection follows its documented defaults unless the save carries o
   protected from that moment, and the next save remembers those values
 
 #### Scenario: The mod is removed and added back
-- **WHEN** the pioneer plays a save with the mod, removes it and plays on, then installs it again and loads
-  that save
-- **THEN** the save still loads, and the settings come up at the mod's defaults rather than values the
-  player cannot see or reach
+- **WHEN** the pioneer plays a save with the mod, turns one switch off and saves, removes the mod and plays
+  on, then installs it again and loads that save
+- **THEN** the save still loads, and the settings come up at the values that save carries - the ones the
+  player chose before removing the mod - because the save holds them; a save that carries no values of its
+  own comes up at the documented defaults
+
+(The THEN clause was corrected on 2026-12-29 after round 11: the scenario used to say the settings would come
+up at the defaults "rather than values the player cannot see or reach", which is what happens only when the
+save has no stored values. Measured, a save that kept its carrier through the removal gives the player's own
+values back, which is the better outcome and the one the requirement's opening sentence already asks for.)
 
 ### Requirement: Turning a protection off restores the unmodded behaviour
 With a protection switch turned off, the matching source SHALL behave exactly as it does in the

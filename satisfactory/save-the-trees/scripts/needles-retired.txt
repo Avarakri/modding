@@ -1,0 +1,4 @@
+# Wording from earlier builds. If any of these is present, the binary is not the 1.0.0 build the docs describe.
+# Like the release needles, these have to be pieces that are literal in the source, not sentences assembled at
+# runtime - see needles-release.txt.
+(add SaveTheTreesQuiet to silence)

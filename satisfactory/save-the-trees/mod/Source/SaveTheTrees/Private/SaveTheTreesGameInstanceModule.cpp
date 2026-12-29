@@ -71,9 +71,11 @@ namespace SaveTheTrees
     // SaveTheTreesTrace on the command line (a Steam launch option, or the dedicated server's) to get it back; the
     // development rounds that were run with it on are listed in docs/testing.md.
     //
-    // Deliberately NOT behind this switch, because they are few and they are the evidence for the one bug report we
-    // can expect ("my settings did not stick"): the load banner below, and the save carrier's lines about what a
-    // save held and what it restored. Those are a handful of lines per world, not per cause.
+    // Deliberately NOT behind this switch, because they are few and they are the evidence for the two things a
+    // player could actually report: the load banner below and the save carrier's lines about what a save held and
+    // what it restored ("my settings did not stick"), and the first sighting of a cause these rules do not name,
+    // down in DecidePreserve ("an explosion I had not thought about still broke my plants"). A handful of lines per
+    // world, not per cause.
     static bool TraceEnabled()
     {
         // FCommandLine::Get() returns a raw string, not an FString (Misc/CommandLine.h), so scan it directly.
@@ -223,12 +225,22 @@ namespace SaveTheTrees
 
         Out.bPreserve = true;
         Out.DecidedBy = FString(MasterKey) + TEXT(" (cause not recognised)");
-        if (TraceEnabled())
+        // The one decision line that speaks for itself in an ordinary session, so it is the exception to the opt-in
+        // trace (task 7.5): an unrecognised cause means the game removed foliage through something this mod's rules
+        // do not name, and the master had to answer for it - which is exactly the thing a player would describe as
+        // "an explosion I had not thought about still broke my plants", and the spec asks for the cause to be
+        // recorded. Bounded to one line per distinct chain, and to twenty of them, so a cause that fires every tick
+        // cannot fill the log the way the per-cause trace used to.
+        static TArray<FString> ReportedChains;
+        const bool bFirstSighting = !Chain.IsEmpty() && ReportedChains.Num() < 20 && !ReportedChains.Contains(Chain);
+        if (bFirstSighting) { ReportedChains.Add(Chain); }
+        if (TraceEnabled() || bFirstSighting)
         {
             UE_LOG(LogSaveTheTrees, Display,
-                TEXT("[STT] unrecognised %s cause, the master switch decides: chain=%s"),
+                TEXT("[STT] unrecognised %s cause, the master switch decides: chain=%s%s"),
                 Cause == ECause::Vehicle ? TEXT("vehicle") : TEXT("explosion"),
-                Chain.IsEmpty() ? TEXT("(none)") : *Chain);
+                Chain.IsEmpty() ? TEXT("(none)") : *Chain,
+                bFirstSighting ? TEXT("  (first time this cause has been seen)") : TEXT(""));
         }
         return Out;
     }

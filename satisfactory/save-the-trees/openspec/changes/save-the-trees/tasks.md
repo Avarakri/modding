@@ -373,6 +373,31 @@
       immediately, with nine explosion vetoes in the same session showing protection live. The save that followed
       wrote the carrier: `wrote 13 setting(s) into the save, 0 of them different from their default`. Both spec
       scenarios for add/remove mid-game (remove, add, remove-then-re-add) are now measured.
+- [ ] 6.10 Cut and pick a protected plant with protection on, and confirm both still work (flora-preservation,
+      "protected plants remain harvestable": the chainsaw scenario and the hand-picking scenario). Never tested, and
+      of everything untested this is the one a player would hit first - if the mod over-protects, it shows as a bush
+      that will not come up with the chainsaw or a berry that cannot be picked. Two minutes in any session; the
+      evidence would be the plant going away with no `VETOED` line for it, which needs `SaveTheTreesTrace` on the
+      client's command line in a release build.
+- [ ] 6.11 Turn one non-Tractor vehicle's own switch off and drive it into a bush while a Tractor is driven into
+      another (flora-protection-settings R3/S1, which names a Truck; and vehicle-flora-safety "all player-driven
+      vehicles behave the same"). Only the Tractor's key has ever been seen to answer anything, so the class-to-key
+      mapping for the Explorer, Truck, Golf Cart and Cyber Wagon is unmeasured, and so is the negative half - that a
+      vehicle whose switch is off really does clear flora.
+- [ ] 6.12 Look at the settings page at save creation and read the descriptions (flora-protection-settings R1:
+      "reachable both when a save is created and from the in-game settings menu", "each option SHALL state in plain
+      language what it controls"). R5 recorded the page rendering mid-session and that the wording went unread, so
+      the description obligation has never been confirmed to be visible at all - and the save-creation entry point
+      has never been seen. This is a read-and-report task, not a code task: if the text is missing or wrong, that
+      is a code change.
+- [ ] 6.13 Gas Pillars stay destructible and stop producing gas, and a cluster of live Nobelisks on the ground still
+      chain-detonates (flora-preservation R2's two scenarios). Both are promises about what the mod does not touch,
+      and neither has been exercised; Spore Flowers were tested in round 4, the other half was not.
+- [ ] 6.14 Load a save with an area cleared before the mod was installed and confirm that area is still clear
+      (flora-preservation R5/S1). ModTest3 and ModTest4 both predate several rounds, so the save already exists.
+- [ ] 6.15 Reload ModTest4 after it gained a carrier (the read half of task 6.9). 6.9 proved the write -
+      `wrote 13 setting(s) into the save` - but the save created by adding the mod mid-game was never loaded back,
+      so "the next save remembers those values" is proven only up to the point of writing it.
 - [ ] 6.3 Verify the enforcement is authoritative: with a guest in a hosted session turning vehicle protection
       off, confirm the host and every other player see vehicles removing flora from that point on and nobody sees
       a different world
@@ -427,8 +452,28 @@ the licence was decided the same hour (D12) and the target requirements are reco
       than two, the toolchain pins, the build/install/verify scripts, and what is and is not verified. Two of the
       sections named above are still unwritten because they need sources that have not been checked: the comparison
       with Plant Safe Vehicles and Gardener Toolkit, and what uninstalling leaves behind.
-- [ ] 7.3 Walk the three spec files end to end in one session as an integration check and verify every scenario
+- [x] 7.3 Walk the three spec files end to end in one session as an integration check and verify every scenario
       is either marked passed in `docs/testing.md` or written up as a known deviation
+      Status 2026-12-29 17:09: done, and the honest answer is that the specs were more wrong than the test record
+      was thin. All three spec files (18 requirements, 33 scenarios) are now walked row by row in `docs/testing.md`
+      under "Coverage", each row marked evidenced by a named round, observation-only, planned, or not covered. Four
+      things came of it:
+      1. `flora-preservation` contradicted `flora-protection-settings` about the special Nobelisks - it still listed
+         Cluster, Nuke and Gas as behaving unmodded, which stopped being true when the defaults were changed at
+         15:35, and round 6's 54 `preserve=yes by …Explosion.Cluster` lines prove which one the code follows. The
+         requirement now says which sources are covered and that Pulse and Snowball, having no switch, are not.
+      2. The remove-and-add-back scenario promised the settings would come up "at the mod's defaults rather than
+         values the player cannot see or reach"; round 11 measured the opposite for a save that kept its carrier.
+         Rewritten to describe both cases, with the correction marked inline.
+      3. "The mod SHALL record in its log what kind of cause that was" had drifted against task 7.5 - the only
+         lines that name a cause are now opt-in. The requirement now says so instead of promising a line the
+         shipped build does not write.
+      4. Round 4 is marked stale for anything about defaults (it predates the 15:35 change), so its "specials left
+         vanilla, success" cannot be cited.
+      The gaps that are genuinely worth running are not left as prose: they are tasks 6.10 to 6.15. The ones that
+      are not being run - creatures, buildings, collisions with built objects, trains and trams, repeated traffic -
+      are written up in testing.md as code-level arguments and nothing more, so the absence of a test is stated
+      rather than papered over.
 - [x] 7.5 Default the `[STT]` trace off. It is on unless the game is started with `SaveTheTreesQuiet`, which was
       right while the behaviour was being established and is noisy in ordinary play - round 3 recorded 19,610
       vehicle-step lines in five minutes. Flip the default and keep a way to turn it back on.

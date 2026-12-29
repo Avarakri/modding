@@ -1,0 +1,17 @@
+# What the 1.0.0 build's binary must contain, one string per line.
+#
+# These are the sentences the mod actually writes, so this checks the shipped binary against the logging the README
+# describes. They cannot be passed on a command line in this shell - a phrase with spaces arrives split in half -
+# which is why verify-dll.ps1 reads them from here.
+#
+# Note how the banner is built: the words that vary (installed/already, ON/off) are substituted, so a needle has to
+# be a piece that is literal in the source. Asking for "decision trace off" fails on a correct build, because the
+# literal is "decision trace %s" followed by a separate "off".
+[STT] Save the Trees loaded
+decision trace
+(add SaveTheTreesTrace for the per-cause lines)
+SaveTheTreesTrace
+save carrier:
+the save system is loading this actor
+first time this cause has been seen
+settings as the mod sees them:

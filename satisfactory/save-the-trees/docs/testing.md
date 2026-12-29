@@ -271,9 +271,9 @@ So for most rows below, re-running the evidence on the shipping binary needs tha
 | | …each option states in plain language what it controls | **E** that they render (R13 read one: `Whether Tractor may clear plants while this mod is installed.`). Whether the wording is good plain language is a copy question, not a test result - the owner is rewriting all of it. There is no description for the mod's section as a whole, which no requirement asks for |
 | | S1 choosing options when starting a save | **~** the page at creation E (R13); the nesting question is open, see "Menu structure" |
 | | S2 an option takes effect mid-session, no restart | **E** R6: 7,000 `preserve=no by SaveTheTrees.PreserveFloraFromVehicles` after an in-session flip |
-| | a master and a switch per cause | **~** thirteen registered is consistent (R6, R11, the server row), and Truck is now answered (R13). Explorer, Golf Cart, Cyber Wagon and the Gas Nobelisk have still never been seen to decide anything |
+| | a master and a switch per cause | **~** thirteen registered is consistent (R6, R11, the server row), and Truck is now answered (R13). Explorer, Golf Cart, Cyber Wagon and the Gas Nobelisk have still never been seen to decide anything. **The count went to fourteen after R13** when the Fluid Truck was split off the Truck key; the new key has no evidence at all yet, and every "13 stored setting(s)" line in this file refers to the build it was written against |
 | | protected only when both switches are on | **E** R5 ("the per-type switches have no effect while their master is off", and `DecidePreserve` is master AND per-type) |
-| | S1 one cause off, the rest protected (Truck vs Tractor) | **E** R13: a Fluid Truck cleared bushes with its switch off (`preserve=no by …Vehicle.Truck` ×18,265) and did not with it on (×4,985), while `preserve=yes by …Vehicle.Tractor` ×69,717 continued in the same session. Caveat: no log line names the vehicle class, so "it was a Fluid Truck" is the player's statement, not the log's - fixed in code after this round |
+| | S1 one cause off, the rest protected (Truck vs Tractor) | **E** R13: a Fluid Truck cleared bushes with its switch off (`preserve=no by …Vehicle.Truck` ×18,265) and did not with it on (×4,985), while `preserve=yes by …Vehicle.Tractor` ×69,717 continued in the same session. Caveat: no log line names the vehicle class, so "it was a Fluid Truck" is the player's statement, not the log's - fixed in code after this round. Second caveat, found later: the key that answered was `Vehicle.Truck`, and the vehicle was **not** a Truck - see "The Fluid Truck was counted as a Truck". The scenario as the spec writes it (a Truck and a Tractor) is still unevidenced for a plain Truck, and the two-truck split needs its own round (6.16) |
 | | S2 opting a special Nobelisk in | **E** R6 (54 `preserve=yes by SaveTheTrees.Explosion.Cluster`); "although it was cleared before" is inferred from R4, not run as a before/after pair |
 | | S3 a master off and back on | **O** for the behaviour; **N** for whether the per-type values survive the master being toggled. R13 turned the explosion master off and left it off, so the back-on half is still unobserved |
 | | an unlisted cause keeps the master's answer and is named in the log | **~** the negative half is now measured: R13 logged **zero** `unrecognised` lines across 749 explosion vetoes, a Gas Pillar, chain reactions and two vehicle types, so every cause that reached flora was one the rules already name. The positive half - what happens when something is not named - has never occurred, and the always-on first-sighting line that would record it landed after that build |
@@ -331,6 +331,12 @@ So for most rows below, re-running the evidence on the shipping binary needs tha
 - **A clearing made before the mod was installed stays cleared.**
 - **Reloading ModTest4 after it gained a carrier** - the add-mid-game case is proven up to the *write*; the read
   back of a carrier that a mod-added save created is not.
+
+Added after round 13, from the Fluid Truck finding (task **6.16**):
+
+- **Drive a Truck and a Fluid Truck, each with its own switch off, in one session.** The spec's S1 names a Truck; what
+  R13 actually drove was a Fluid Truck answering to the Truck key. After the split this is also the only way to see
+  `first vehicle of this kind` name both classes, and whether an old thirteen-key save gains the fourteenth key cleanly.
 
 ### Gaps I am not going to run, and why
 
@@ -483,6 +489,13 @@ in the same session while the Truck was not - `preserve=yes by SaveTheTrees.Vehi
    checked against a class name. The step line is now once per distinct vehicle class (up to ten), and every decision
    line ends with `for <class>`. Round 13's Truck evidence is real but only as strong as the player's word for which
    vehicle they drove; the next round's will name the class.
+
+**The Fluid Truck was counted as a Truck (found after the round, by the owner).** The player's correction was that the Fluid Truck is a separate vehicle in the build menu, and the game agrees: the packaged content index carries `Buildable/Vehicle/Truck/BP_FluidTruck.uasset` and `BP_FluidTruck_Proxy` alongside `BP_Truck.uasset` and `BP_Truck_Proxy` - two classes. The rule table matched vehicles with `TEXT("Truck")`, and the match is a substring test on the class chain (`Chain.Contains(Rule.Name)`, and the loop takes the first match), so `BP_FluidTruck_C` answered to the **Truck** switch. So the 23,251 decisions above are real decisions about a real vehicle, but the switch named on the page was not the switch for the vehicle being driven, and turning the Truck switch off also disabled the Fluid Truck.
+
+Fixed by adding `SaveTheTrees.Vehicle.FluidTruck` (label **Fluid Truck**, default on) with its rule placed **before** `Truck` - the same most-specific-first ordering the Cluster Nobelisk already needs, for the same reason: one name is a substring of another. Fourteen settings now, verified in the 19:41 build's binary by name (`verify-dll.ps1`, 14/14 keys ok, 193,024 B, installed in the client and the dedicated server). Two things fall out:
+
+- what an existing save does with the extra key is an **expectation, not a result**: the carrier restores the values it stored and leaves the rest at their defaults, so a thirteen-key save should keep its Truck setting and take the Fluid Truck as on. That path has never been run against a save holding fewer keys than the build has settings, and the next round on ModTest6 covers it for free;
+- the same loose-match habit is worth a look at the other vehicle names: `Golfcart` also matches `BP_GolfcartGold`, which is wanted (a golf cart in another livery), while the Cyber Wagon's rules (`Cyberwagon`, `CyberWagon`) look like they match **nothing** the game ships - its content is `Buildable/Vehicle/Cyberwagon/Testa_BP_WB.uasset` and `BPA_Testa_Cybertruck`. If the driven class is `Testa_BP_WB_C`, that switch has never done anything and the vehicle has been riding on the master. The zero-`unrecognised` result above argues against it, but that round never drove one, so it is open until a Cyber Wagon is driven once and the new `for <class>` suffix names it.
 
 **And one useful negative: `unrecognised` appears zero times.** In a session with 749 explosion vetoes, a Gas Pillar
 blown up, Nobelisk chain reactions, and a Fluid Truck, every cause that touched flora was one the rules already name.

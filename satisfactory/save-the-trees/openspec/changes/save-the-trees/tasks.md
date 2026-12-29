@@ -401,6 +401,15 @@
       vehicle of the first session. The evidence above is real but leans on the player's word for which vehicle they
       drove. Fixed: the step line is now once per distinct vehicle class, and every decision line ends with
       `for <class>`.
+      **Correction, same day, after the owner read the record back:** the vehicle in that evidence was a Fluid Truck,
+      which is a separate vehicle in the build menu and a separate class in the shipped content
+      (`Buildable/Vehicle/Truck/BP_FluidTruck.uasset`, next to `BP_Truck.uasset`), and the rule `TEXT("Truck")`
+      matched it because the match is a substring test on the class chain (`Chain.Contains(Rule.Name)`, first match
+      wins). The key that answered was therefore not the switch for the vehicle being driven, and this task's own
+      wording - the spec "names a Truck" - is still unsatisfied for an actual Truck. Fixed by adding
+      `SaveTheTrees.Vehicle.FluidTruck` with its rule ordered **before** `Truck`: fourteen settings, present in the
+      19:41 build and verified there by key name, never yet in play. Re-running the pair is task 6.16. The lesson
+      belongs with the Cluster Nobelisk one: a name test is only as good as the most specific name in it.
 - [x] 6.12 Look at the settings page at save creation and read the descriptions (flora-protection-settings R1:
       "reachable both when a save is created and from the in-game settings menu", "each option SHALL state in plain
       language what it controls"). R5 recorded the page rendering mid-session and that the wording went unread, so
@@ -470,6 +479,18 @@
       `preserve=no by SaveTheTrees.PreserveFloraFromExplosions` appears in any log so far, and what the same session
       does show is the opposite direction being exercised - `yes by SaveTheTrees.Explosion.Cluster` 54 times, plus
       BasicNobelisk 5 and ExplosiveRebar 4, i.e. a special Nobelisk was switched on and honoured.
+
+- [ ] 6.16 Drive a **Truck** and a **Fluid Truck** in one session, each with its own switch off and the other's on,
+      on a save that predates the fourteenth key (ModTest6). Raised by the Fluid Truck correction above; the spec's S1
+      still names a Truck, and no log has ever shown one. What the round has to produce:
+      - `first vehicle of this kind` naming both classes, so the class-to-key mapping is measured instead of read out
+        of the content index;
+      - `preserve=no by SaveTheTrees.Vehicle.FluidTruck  for BP_FluidTruck_C` while the Truck still protects, and the
+        same pair the other way round;
+      - the carrier reading a save that stored thirteen keys with a build that has fourteen. Expected to keep the
+        stored values and take the new key at its default - stated as an expectation, because that path has never run;
+      - if a Cyber Wagon is driven once, its class name, which settles whether the `Cyberwagon`/`CyberWagon` rules
+        have ever matched anything: the game's content for that vehicle is `Buildable/Vehicle/Cyberwagon/Testa_BP_WB`.
 
 ## 7. Packaging for a public release
 

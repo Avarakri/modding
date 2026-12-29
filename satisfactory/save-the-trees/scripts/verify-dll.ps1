@@ -18,7 +18,7 @@ param(
         "SaveTheTrees.Explosion.Cluster", "SaveTheTrees.Explosion.Gas",
         "SaveTheTrees.Explosion.Nuke", "SaveTheTrees.Explosion.Shockwave",
         "SaveTheTrees.Vehicle.Tractor", "SaveTheTrees.Vehicle.Explorer", "SaveTheTrees.Vehicle.Truck",
-        "SaveTheTrees.Vehicle.Golfcart", "SaveTheTrees.Vehicle.Cyberwagon",
+        "SaveTheTrees.Vehicle.FluidTruck", "SaveTheTrees.Vehicle.Golfcart", "SaveTheTrees.Vehicle.Cyberwagon",
         "[STT] Save the Trees loaded"
     ),
     [string[]]$MustNotContain = @( "session setting asset not present", "SaveTheTreesQuiet" ),

@@ -74,7 +74,7 @@ switch are on.
 **A changed setting belongs to the save, and a save survives the mod being added or removed.** Set one off, save, quit and reload: it is still off when the save loads,
 and the mod acts on it. That is not how the game treats session settings normally — they ride the map travel URL and
 a save only replays the values from when the session was created, which is why SML's own settings do not survive a
-reload either — so the mod carries its own copy of the thirteen values in the save file and feeds them back on load.
+reload either — so the mod carries its own copy of the fourteen values in the save file and feeds them back on load.
 The mod can be added to or removed from a save mid-game; see Status.
 
 | Group | Switch | Default |
@@ -83,7 +83,7 @@ The mod can be added to or removed from a save mid-game; see Status.
 | | Basic Nobelisk, Explosive Rebar | on |
 | | Cluster, Gas, Nuclear, Shockwave Nobelisks | on (turn these off for unmodded behaviour) |
 | Vehicles | Preserve flora from vehicles (master) | on |
-| | Tractor, Explorer, Truck, Golf Cart, Cyber Wagon | on |
+| | Tractor, Explorer, Truck, Fluid Truck, Golf Cart, Cyber Wagon | on |
 
 Trains and drones have no switch because they never clear plants: the foliage collision step exists only on
 `AFGWheeledVehicle`, and the vehicle, rail-vehicle and drone classes contain no foliage code at all. A vehicle
@@ -135,7 +135,7 @@ gotchas; the header of that file says which parts have since been superseded.
 
 Working and verified across the live test rounds recorded in `docs/testing.md`: explosions and vehicles leave flora standing, spore flowers and
 gas pillars still break, the chainsaw and hand-harvesting still work, progression rocks are unaffected, the settings
-page renders the thirteen switches from code with no content assets, and changed settings come back with the save.
+page renders the fourteen switches from code with no content assets, and changed settings come back with the save.
 Every claim in `docs/testing.md` names the round and the log line that supports it.
 
 **The mod can be added to or removed from a save in progress**, and both directions have been run. With the mod out,

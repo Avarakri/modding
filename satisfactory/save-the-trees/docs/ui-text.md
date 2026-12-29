@@ -1,6 +1,6 @@
 # Save the Trees — every player-visible string, verbatim
 
-Inventory of all text the mod puts in front of the player, transcribed exactly as it stands in the repo (not improved). Line numbers are in the repo copies, paths relative to `satisfactory/save-the-trees/`, taken at 18:06 on 2026-12-29 - they drift by a few lines whenever the file above them changes, so treat them as a hint and jump by searching for the name in them (`AllSettings`, `RegisterSessionSettings`, `mDisplayName`). Rewriting the wording is the owner's job; this file only says what is there and where.
+Inventory of all text the mod puts in front of the player, transcribed exactly as it stands in the repo (not improved). Line numbers are in the repo copies, paths relative to `satisfactory/save-the-trees/`, taken at 19:45 on 2026-12-29, after the Fluid Truck was given its own switch - they drift by a few lines whenever the file above them changes (the settings table moved by 11 lines when that row was added), so treat them as a hint and jump by searching for the name in them (`AllSettings`, `RegisterSessionSettings`, `mDisplayName`). Rewriting the wording is the owner's job; this file only says what is there and where.
 
 ## 1. Mod page (mod-manager listing)
 
@@ -12,7 +12,7 @@ Save the Trees
 ```
 Explosions and player-driven vehicles no longer destroy world flora. Spore Flowers and Gas Pillars keep their vanilla behaviour.
 ```
-**DocsURL** (`:12`) and **SupportURL** (`:14`) are empty strings — the page shows no links. (`CreatedBy` is `Avarakri` at `:10`, `CreatedByURL` empty at `:11`.)
+**DocsURL** (`:12`) and **SupportURL** (`:14`) point at this folder and the issue tracker in `github.com/Avarakri/modding`; `CreatedBy` is `Avarakri` (`:10`), `CreatedByURL` (`:11`) the author's GitHub profile. `MarketplaceURL` (`:13`) is empty — the mod is not sold. These are the mod page's and mod manager's own text, filled in on 2026-12-29 when the repository became public; nothing in the mod reads them, and they are not translated.
 
 ## 2. Settings screen — headers
 
@@ -90,17 +90,22 @@ Whether Tractor may clear plants while this mod is installed.
 Explorer
 Whether Explorer may clear plants while this mod is installed.
 ```
-**11 · `SaveTheTrees.Vehicle.Truck`** — `:1080-1083`.
+**11 · `SaveTheTrees.Vehicle.Truck`** — label `:1091-1092`; generated form. Its stored description used to read `Fuel and fluid trucks.` and became `TEXT("")` when the Fluid Truck got its own switch on 2026-12-29 - the sentence below is what a player sees now.
 ```
 Truck
-Fuel and fluid trucks.
+Whether Truck may clear plants while this mod is installed.
 ```
-**12 · `SaveTheTrees.Vehicle.Golfcart`** — label `:1084-1085`; same generated form.
+**12 · `SaveTheTrees.Vehicle.FluidTruck`** — label `:1093-1094`; same generated form. The fourteenth switch, split off `Vehicle.Truck`: the shipped content carries `BP_FluidTruck` as its own class alongside `BP_Truck`, the build menu offers them as two vehicles, and round 13 caught a Fluid Truck's decisions being counted against the Truck key.
+```
+Fluid Truck
+Whether Fluid Truck may clear plants while this mod is installed.
+```
+**13 · `SaveTheTrees.Vehicle.Golfcart`** — label `:1095-1096`; same generated form.
 ```
 Golf Cart
 Whether Golf Cart may clear plants while this mod is installed.
 ```
-**13 · `SaveTheTrees.Vehicle.Cyberwagon`** — label `:1086-1087`; same generated form.
+**14 · `SaveTheTrees.Vehicle.Cyberwagon`** — label `:1097-1098`; same generated form.
 ```
 Cyber Wagon
 Whether Cyber Wagon may clear plants while this mod is installed.
@@ -118,7 +123,7 @@ The `%s` slots are literals on those same lines: `installed` / `already installe
 
 - **No description for the mod as a whole on the settings screen — and the game offers nowhere to put one.** `UFGUserSettingCategory` derives from `UFGCategory` (`Source/FactoryGame/Public/FGCategory.h`), whose only content fields are `mDisplayName`, `mMenuPriority` and `mCategoryIcon`. There is no description field on a category or a sub-category, so the gap the player noticed is a limit of the game's settings UI, not a string we left out. The nearest things that do exist: the uplugin description (§1), shown by the mod manager rather than in the menu, and `mCategoryIcon`, an icon on the category.
 - **No description lines under any of the three headers.**
-- **No stored description for Tractor, Explorer, Golf Cart or Cyber Wagon** — their `ToolTip` fields are empty (`:1077, :1079, :1085, :1087`); the sentences the player reads are assembled at runtime (see §6).
+- **No stored description for any of the six vehicle switches** — Tractor, Explorer, Truck, Fluid Truck, Golf Cart and Cyber Wagon all carry `ToolTip` `TEXT("")` (`:1088, :1090, :1092, :1094, :1096, :1098`); the sentence a player reads is assembled at runtime from the label (see §6). So each of those descriptions changes on its own when a label is renamed - a convenience or a trap, depending on the day.
 - **No DocsURL / SupportURL values** — the fields exist, empty.
 - **No other UI text at all** — no buttons, warnings, reset/help copy or header tooltips. Items 1–3 are the complete set.
 
@@ -127,7 +132,7 @@ The `%s` slots are literals on those same lines: `installed` / `already installe
 - **Option labels / descriptions:** edit the rows of `AllSettings()` in `mod/Source/SaveTheTrees/Private/SaveTheTreesGameInstanceModule.cpp` — 2nd quoted field is the label, 3rd the description. Leave the first field (the Id) alone: it is the key stored in save files. Two descriptions are written as adjacent C string literals that concatenate at compile time (`:1044-1045`, `:1073-1074`); if you re-wrap, keep the space where the sentences join (`"unmodded "` + `"behaviour…"`, `"trains "` + `"and drones…"`).
 - **Section headers:** `mod/Source/SaveTheTrees/Public/SaveTheTreesSettingsCategories.h:18/26/34`, inside `INVTEXT("…")`.
 - **Mod page:** `mod/SaveTheTrees.uplugin:7-8`, plus `:12/:14` to add links — plain JSON, keep quotes and commas.
-- **How the strings get built:** `RegisterSessionSettings()` (`SaveTheTreesGameInstanceModule.cpp:915`, run at INITIALIZATION) copies the table: `DisplayName = FText::FromString(Row.DisplayName)` at `:939`; at `:941-943` the description is the row's text when non-empty, otherwise `FString::Printf(TEXT("Whether %s may clear plants while this mod is installed."), Row.DisplayName)` — a Printf over the option's own display name. Renaming Tractor/Explorer/Golf Cart/Cyber Wagon therefore rewrites their descriptions automatically, unless a real ToolTip is written into those rows first. Settings are registered at load, so text changes need a game restart to show.
+- **How the strings get built:** `RegisterSessionSettings()` (`SaveTheTreesGameInstanceModule.cpp:915`, run at INITIALIZATION) copies the table: `DisplayName = FText::FromString(Row.DisplayName)` at `:939`; at `:941-943` the description is the row's text when non-empty, otherwise `FString::Printf(TEXT("Whether %s may clear plants while this mod is installed."), Row.DisplayName)` — a Printf over the option's own display name. Renaming any of the six vehicle switches therefore rewrites its description automatically, unless a real ToolTip is written into that row first. Settings are registered at load, so text changes need a game restart to show.
 - **FText/INVTEXT:** the UI receives everything as `FText` — headers via the `INVTEXT()` macro, labels/descriptions via `FText::FromString` of plain literals. The mod ships no translation resources (no `.po`/`.locres`), so each source literal is the one and only copy: edit the literal, rebuild, done — there is no separate translation table to update.
 - **Rebuild and install** (from `satisfactory\save-the-trees`; compilation happens in the SML checkout, so mirror the source there first — README, "Building it"):
 ```

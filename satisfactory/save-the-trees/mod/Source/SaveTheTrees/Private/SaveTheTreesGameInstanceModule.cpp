@@ -166,6 +166,12 @@ namespace SaveTheTrees
         { ECause::Explosion, TEXT("SaveTheTrees.Explosion.BasicNobelisk"),  TEXT("NobeliskExplosive") },
         { ECause::Vehicle,   TEXT("SaveTheTrees.Vehicle.Tractor"),          TEXT("Tractor") },
         { ECause::Vehicle,   TEXT("SaveTheTrees.Vehicle.Explorer"),         TEXT("Explorer") },
+        // The Fluid Truck is a separate vehicle in the build menu and a separate class in the shipped content -
+        // the packaged game's content index has Buildable/Vehicle/Truck/BP_FluidTruck.uasset alongside
+        // BP_Truck.uasset - and its name contains "Truck", so it has to be matched first or it answers to the
+        // Truck switch. Round 13 is the proof that it did: a Fluid Truck driven into bushes produced 23,251
+        // decisions against SaveTheTrees.Vehicle.Truck.
+        { ECause::Vehicle,   TEXT("SaveTheTrees.Vehicle.FluidTruck"),      TEXT("FluidTruck") },
         { ECause::Vehicle,   TEXT("SaveTheTrees.Vehicle.Truck"),            TEXT("Truck") },
         { ECause::Vehicle,   TEXT("SaveTheTrees.Vehicle.Golfcart"),         TEXT("Golfcart") },
         // The Cyber Wagon's runtime class has never been observed - its Blueprint assets are BPA_Testa_Cybertruck,
@@ -1083,9 +1089,9 @@ const TArray<FSaveTheTreesSetting>& USaveTheTreesGameInstanceModule::AllSettings
         { TEXT("SaveTheTrees.Vehicle.Explorer"),
           TEXT("Explorer"), TEXT(""), true },
         { TEXT("SaveTheTrees.Vehicle.Truck"),
-          TEXT("Truck"),
-          TEXT("Fuel and fluid trucks."),
-          true },
+          TEXT("Truck"), TEXT(""), true },
+        { TEXT("SaveTheTrees.Vehicle.FluidTruck"),
+          TEXT("Fluid Truck"), TEXT(""), true },
         { TEXT("SaveTheTrees.Vehicle.Golfcart"),
           TEXT("Golf Cart"), TEXT(""), true },
         { TEXT("SaveTheTrees.Vehicle.Cyberwagon"),

@@ -371,14 +371,15 @@ that contradicted what they had just confirmed working, and they chose protect-b
 | `SaveTheTrees.Vehicle.Tractor` | **on** | `BP_Tractor` |
 | `SaveTheTrees.Vehicle.Explorer` | **on** | `BP_Explorer` |
 | `SaveTheTrees.Vehicle.Truck` | **on** | `BP_Truck` |
+| `SaveTheTrees.Vehicle.FluidTruck` | **on** (added after round 13) | `BP_FluidTruck` — and it has to be matched **before** `Truck`, because "Truck" is a substring of "FluidTruck". The shipped content index has `Buildable/Vehicle/Truck/BP_FluidTruck.uasset` next to `BP_Truck.uasset`, and the player's build menu lists the two separately; before this row existed, a Fluid Truck's 23,251 decisions were counted against the Truck switch |
 | `SaveTheTrees.Vehicle.Golfcart` | **on** | `BP_Golfcart` |
 | `SaveTheTrees.Vehicle.Cyberwagon` | **on** | `Cyberwagon` / `CyberWagon` (the runtime class name for the Cyber Wagon has not been observed, so the match is deliberately loose) |
 
 Effective protection = master AND type. Two safety rules follow from the way the earlier rounds failed:
 
 - **An unrecognised cause keeps the master's answer, never silently unprotected.** If a wheeled vehicle's class chain
-  matches none of the five names, the master vehicle setting decides, and the log line names the chain so the
-  missing name becomes visible. The Cyberwagon case shows why: its Blueprint assets are `BPA_Testa_Cybertruck`,
+  matches none of the vehicle names in the table above, the master vehicle setting decides, and the log line names
+  the chain so the missing name becomes visible. The Cyberwagon case shows why: its Blueprint assets are `BPA_Testa_Cybertruck`,
   `Testa_BP_WB`, `BP_Cyberwagon_Proxy`, so the runtime class is a guess until a log says otherwise.
 - **The name patterns are the measured ones, not the shorter words.** `Gas` alone would also match
   `BP_StingerGas` (a creature) and `Cluster` alone would match unrelated names, so each pattern carries its

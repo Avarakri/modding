@@ -28,7 +28,7 @@ vehicles, and beneath each a switch for every cause the mod covers.
 #### Scenario: The causes the player can switch
 - **WHEN** the pioneer opens the mod's settings
 - **THEN** the explosion group lists the basic Nobelisk, Explosive Rebar, Cluster, Gas, Nuclear and
-  Shockwave Nobelisks, and the vehicle group lists the Tractor, Explorer, Truck, Golf Cart and
+  Shockwave Nobelisks, and the vehicle group lists the Tractor, Explorer, Truck, Fluid Truck, Golf Cart and
   Cyber Wagon
 
 ### Requirement: A cause is protected only when both its switches are on
@@ -39,6 +39,11 @@ turning a master off SHALL disable the causes beneath it without discarding thei
 - **WHEN** the pioneer turns the Truck's switch off and leaves the rest as they are, then drives a
   Truck and a Tractor into separate bushes
 - **THEN** the Truck clears the bushes and the Tractor does not
+
+#### Scenario: The two trucks are switched separately
+- **WHEN** the pioneer turns the Fluid Truck's switch off, leaves the Truck's on, and drives a Fluid Truck and a
+  Truck into separate bushes
+- **THEN** the Fluid Truck clears the bushes and the Truck does not
 
 #### Scenario: Opting a special Nobelisk in
 - **WHEN** the pioneer turns the Cluster Nobelisk's switch on and throws one next to a bush

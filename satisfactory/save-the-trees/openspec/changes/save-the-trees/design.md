@@ -347,7 +347,8 @@ per explosive type - and after being shown the trade-offs chose, explicitly:
    the whole effect can be switched off in one click without losing the per-type configuration.
 2. **Defaults: "Protected by default, opt out per type."** So a fresh save behaves as live test 4 did - basic
    Nobelisk, Explosive Rebar and wheeled vehicles keep plants safe - and the special Nobelisk variants default off,
-   i.e. stay vanilla unless the player opts them in.
+   i.e. stay vanilla unless the player opts them in. **Superseded the same day - see the revision below; every
+   switch is now on by default.**
 
 Ruling out one reading that their question contained: they first asked whether the three protected sources should
 default to *no*, which would have made the mod a no-op out of the box; the question was asked precisely because
@@ -361,10 +362,10 @@ that contradicted what they had just confirmed working, and they chose protect-b
 | `SaveTheTrees.PreserveFloraFromVehicles` | **on** | master for the vehicle half |
 | `SaveTheTrees.Explosion.BasicNobelisk` | **on** | `BP_NobeliskExplosive` |
 | `SaveTheTrees.Explosion.ExplosiveRebar` | **on** | `Rebar` |
-| `SaveTheTrees.Explosion.Cluster` | off | `NobeliskCluster` (covers `BP_NobeliskCluster` and `BP_NobeliskClusterProjectile`) |
-| `SaveTheTrees.Explosion.Gas` | off | `NobeliskGas` (covers `BP_NobeliskGas`, `BP_NobeliskGasCloud`) |
-| `SaveTheTrees.Explosion.Nuke` | off | `NobeliskNuke` (covers `BP_NobeliskNuke`, `BP_NobeliskNuke_Fallout`) |
-| `SaveTheTrees.Explosion.Shockwave` | off | `NobeliskShockwave` |
+| `SaveTheTrees.Explosion.Cluster` | **on** (was off, revised) | `NobeliskCluster` (covers `BP_NobeliskCluster` and `BP_NobeliskClusterProjectile`) |
+| `SaveTheTrees.Explosion.Gas` | **on** (was off, revised) | `NobeliskGas` (covers `BP_NobeliskGas`, `BP_NobeliskGasCloud`) |
+| `SaveTheTrees.Explosion.Nuke` | **on** (was off, revised) | `NobeliskNuke` (covers `BP_NobeliskNuke`, `BP_NobeliskNuke_Fallout`) |
+| `SaveTheTrees.Explosion.Shockwave` | **on** (was off, revised) | `NobeliskShockwave` |
 | `SaveTheTrees.Vehicle.Tractor` | **on** | `BP_Tractor` |
 | `SaveTheTrees.Vehicle.Explorer` | **on** | `BP_Explorer` |
 | `SaveTheTrees.Vehicle.Truck` | **on** | `BP_Truck` |
@@ -381,6 +382,19 @@ Effective protection = master AND type. Two safety rules follow from the way the
   `BP_StingerGas` (a creature) and `Cluster` alone would match unrelated names, so each pattern carries its
   `Nobelisk` prefix except `Rebar`, which is already proven in the log and sits behind the
   `mShouldRemoveFoliage` gate.
+
+### Revision 2026-12-29 15:33: every switch is on by default
+
+Asked after the settings page was seen in game, the user ruled: "can we change the defaults so that everything is
+ticked (meaning all explosion types are now 'safe' by default)". So all thirteen defaults are now **on**.
+
+Worth keeping the earlier reasoning next to it, because it was not a mistake: the specials were left off to keep a
+new save as close to unmodded as possible. The version that was in testing was inconsistent from the player's point
+of view - a plain Nobelisk was safe but a Cluster one was not, with no action by the player to explain the
+difference. "Everything this mod can protect is protected" is the rule a player can hold in their head, and the
+per-type boxes still let anyone put a specific explosive back to vanilla. The consequence to state in the mod page:
+installing the mod changes how the special Nobelisks behave on a fresh save, and Cluster/Gas/Nuke/Shockwave are the
+boxes to turn off to get the unmodded versions back. No behaviour code changes - only `FSaveTheTreesSetting::DefaultOn`.
 
 ### What is NOT a setting, and why
 

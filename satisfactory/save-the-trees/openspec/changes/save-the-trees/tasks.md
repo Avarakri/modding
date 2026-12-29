@@ -250,6 +250,28 @@
         tasks 7.5 and 7.7 in any case.
 - [ ] 6.2 Verify persistence and defaults: create a save with untouched settings (both protections active),
       turn one off, save, reload, and confirm the value and the behaviour come back as set
+      Status 2026-12-29 15:35, **FAILS - the user's test: chosen values do not come back after save and reload.**
+      The spec already requires it (flora-protection-settings, "Settings are stored with the save"), so this is a
+      defect, not a scope question. What has been established about the mechanism, from SML's own source and the
+      game's headers rather than guessed:
+      - Values travel in the **map travel URL**. `SessionSettingsManager.cpp:88` reads them back with
+        `ParseOption(GameModeBase->OptionsString, "SessionSettings")` at `GameModeInitializedEvent`; a change is
+        written by `OnOptionUpdated` (line 141) which replaces `?SessionSettings=<serialized>` on
+        `GameMode->GetCurrentOptions()`; `SerializeSettingsToString` (line 152) **skips any setting whose
+        `GetPendingAppliedValue()` is empty**. The docs say the same from the other side: "Session Settings are
+        currently stored in the Map Travel URL".
+      - Measured on this machine: every travel URL in every log here carries a `SessionSettings=` option, and it
+        contains **only `SML.ForceAllowCheats=…`** - no `SaveTheTrees.*` key, in any session, including the one
+        where our own settings were being read and honoured thousands of times. Loads of an existing save do carry
+        the option (`…?loadgame=ModTest_CALCULATOR?…SessionSettings=SML.ForceAllowCheats=…`), so the game does
+        replay an options string on load; the question is whether our values were ever in it.
+      - Two possible faults, not yet separated: (i) our settings' values never get serialised into the string, e.g.
+        because for `FGUserSettingApplyType_UpdateInstantly` there is no pending-applied value to write; (ii) the
+        game does not write the game mode's *current* options into the save, in which case no mod's session
+        settings survive a save+reload and this is an SML/game limitation to design around, not a bug of ours.
+      - Diagnostic added at 15:34 for the next session: the mod now logs `settings as the mod sees them: N of 13
+        differ from their default (…)`, read through the same `ResolveSetting` path the hooks use. Comparing that
+        line with the travel URL of the same load separates (i) from (ii) in one test.
 - [ ] 6.3 Verify the enforcement is authoritative: with a guest in a hosted session turning vehicle protection
       off, confirm the host and every other player see vehicles removing flora from that point on and nobody sees
       a different world

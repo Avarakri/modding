@@ -10,8 +10,9 @@ have not. Per-round evidence lives in `docs/test-reports/`; this file is the ind
 | 1-2 | 1-5 | How the game removes a plant: four foliage sinks, radial damage, and actor damage/destroy for the collectible plants. `docs/notes-2026-12-28.md` |
 | 3 | 6 | First protection pass; showed the game's own tags leave out exactly the plants meant to be safe, which is why the rule is cause-based (D3), not species-based |
 | 4 | 7 | **User verdict: "Test was completely successful."** Explosions and the tractor vetoed on berry bushes (245 vetoes on one bush, still standing), Spore Flowers still destructible, special Nobelisks and nuclear/cluster/shockwave left vanilla, no errors. `docs/test-reports/round-4-flora-and-vehicles.md` |
-| 5 | 9 | **The settings page renders.** Menu check 2026-12-29 afternoon: the thirteen switches are there, grouped as two sections - Explosions and Vehicles - with each master switch listed first in its section, and the per-type switches have no effect while their master is off. That gating is the design (`DecidePreserve` = master AND per-type), not a fault. The layout is flatter than intended; see "Menu structure" below. Tooltips and wording went uncommented, so those stay unverified |
-| 6 | 9 (log of 14:52-15:01, read via `copy-game-log.ps1`) | Client log read for the first time. Banner confirms the settings build in the client: `13 session setting(s) registered, 11 hook(s) installed`; the log's last write is 15:01, before the 15:11 install, so this session ran the 14:31 binary - it can say nothing about the SubOptionTo change. No `LogSaveTheTrees` Error/Warning lines and no fatal/crash lines in the file. The vehicle pair happened: 29,025 causes `preserve=yes by SaveTheTrees.Vehicle.Tractor` and 7,000 `preserve=no by SaveTheTrees.PreserveFloraFromVehicles` (master off). A special Nobelisk was switched on and honoured: 54 `yes by SaveTheTrees.Explosion.Cluster`, plus BasicNobelisk 5, ExplosiveRebar 4. 161 sink lines show `VETOED by explosion` on bushes/mushrooms/flower bushes; 673 plant end-play and 108 plant-destroy lines, collectibles `protected=yes -> allowed` as designed. Nothing mod-side errored | 
+| 5 | 9 | **The settings page renders.** The thirteen switches are there, grouped as two sections - Explosions and Vehicles - with each master first in its list, and the per-type switches have no effect while their master is off. That gating is the design (`DecidePreserve` = master AND per-type), not a fault. The layout is one level flatter than intended; see "Menu structure" below. Tooltips and wording went uncommented, so those stay unverified |
+| 6 | 14:31 | **Client log read for the first time.** Banner in the client confirms the build: `13 session setting(s) registered, 11 hook(s) installed`. The vehicle pair happened: 29,025 causes `preserve=yes by SaveTheTrees.Vehicle.Tractor` and 7,000 `preserve=no by SaveTheTrees.PreserveFloraFromVehicles` (master off). A special Nobelisk was switched on and honoured: 54 `yes by SaveTheTrees.Explosion.Cluster`, plus BasicNobelisk 5, ExplosiveRebar 4. 161 sink lines show `VETOED by explosion` on bushes/mushrooms/flower bushes; collectible plants come through as `protected=yes -> allowed` as designed. Nothing mod-side errored. The log's last write is 15:01, so this session predates the SubOptionTo change |
+| 7 | 15:35 | **Defaults changed at the user's request: all thirteen switches are now on** (design D10 revised). A **persistence defect is open** - setting values do not come back after save and reload. See "Settings do not persist" below; the next session is the one that pins the cause |
 | - | current | Linux and dedicated-server targets compile; the mod loads headless on a Windows dedicated server (`[STT] Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`, no error) |
 
 ## What is owed, and who can do it
@@ -20,53 +21,85 @@ Everything below needs someone in the game. I read the logs afterwards, so "done
 me - you do not have to interpret anything. The trace is on by default in this build, so every step below
 leaves `[STT]` evidence I can check.
 
-**The build to play is the one installed now** (2026-12-29 15:11, `FactoryGameSteam-SaveTheTrees-Win64-Shipping.dll`
-161,280 B, SML release 3.12.1; the previous one was 160,768 B and differed only by the settings-page wiring).
-The first line of each session's log tells me whether the right build ran:
-`Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`. If the count of settings is 0,
-the wrong build was loaded and nothing else in the session is worth reading.
+**The build to play is the one installed now** (2026-12-29 15:35, `FactoryGameSteam-SaveTheTrees-Win64-Shipping.dll`
+161,792 B, SML release 3.12.1; the earlier ones were 160,768-161,280 B). The first line of each session's log tells
+me whether the right build ran: `Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`. If
+the count of settings is 0, the wrong build was loaded and nothing else in the session is worth reading.
 
 ### Session A - single player, about 20 minutes
 
-1. ~~Settings page~~ **done 2026-12-29** - see round 5 in the table, and `#menu-structure` below for what came of it.
-1b. **Re-check the page after the SubOptionTo change (task 6.1 follow-up).** Same place, one minute: does each per-type
-   switch now sit *under* its master instead of beside it? Whatever it looks like is the answer - if it is unchanged or
-   odd, the change comes back out and the flat layout ships.
-2. **Off restores vanilla exactly (task 6.5).** Turn `Preserve flora from explosions` off. Throw a basic
+1. ~~Settings page~~ **done 2026-12-29** - see round 5 in the table, and "Menu structure" below for what came of it.
+2. **Re-check the page after the SubOptionTo change (task 6.1 follow-up).** Same place, one minute: does each
+   per-type switch now sit *under* its master instead of beside it? Whatever it looks like is the answer - if it is
+   unchanged or odd, the change comes back out and the flat layout ships. Worth checking at the same moment: on a
+   fresh save all thirteen boxes should now be ticked, Cluster, Gas, Nuclear and Shockwave included.
+3. **Off restores vanilla exactly (task 6.5).** Turn `Preserve flora from explosions` off. Throw a basic
    Nobelisk next to a berry bush: it must die as if the mod were not installed. Turn it back on, throw
    another: the bush must survive. Same pair of shots with a Spore Flower: it must die **both** times -
    the mod never touches those.
-3. **Vehicles (tasks 5.2, 6.5).** Turn `Preserve flora from vehicles` off, drive the tractor through a bush:
+4. **Vehicles (tasks 5.2, 6.5).** Turn `Preserve flora from vehicles` off, drive the tractor through a bush:
    removed. Turn it on, drive through another: left alone. Also worth a glance: does the tractor handle
    normally while protected - no change to how it drives or collects?
-4. **Persistence (task 6.2).** Turn `Preserve flora from explosions` off, save, quit to the main menu,
-   reload that save. The switch must still be off, and a Nobelisk must still destroy a bush. Then turn it
-   back on, save, reload: on again.
+5. **Persistence (task 6.2) - this one is a diagnosis now, not a pass/fail.** The report is that settings do not
+   survive a save and reload, so do both halves below and tell me what the switches look like after each reload;
+   the log carries the rest.
+   - **Ours:** turn `Preserve flora from explosions` off, save, quit to the menu, reload. Is it still off?
+   - **The control:** in the same save, open the SML category and turn **Force Allow Cheats** on, save, quit,
+     reload. Is it still on? SML's own session setting travels by exactly the same route as ours, so if it comes
+     back the fault is in what we write; if it does not, the fault is in the route.
+     (Skip it if you would rather not touch cheats - it only turns the next step into one test instead of several.)
 
 ### Getting the client log
 
-The game writes its log into your profile (`…\AppData\Local\FactoryGame\Saved\Logs`), and that directory is
-access-denied to the account I run under - measured, not assumed: `Test-Path` returns *Access is denied*. So for
-the Session A and B steps to leave evidence I can read, launch the game with
+After the session, run this in your own shell and tell me you ran it:
 
-    -abslog=C:\Sessions\satisfactory-mod\_scratch\client-abs.log
+    powershell -NoProfile -ExecutionPolicy Bypass -File C:\sessions\satisfactory-mod\_scratch\copy-game-log.ps1
 
-in its launch options (Steam: Satisfactory → Properties → Launch Options). That is the same argument I used for
-the dedicated server run, and it puts the log somewhere I can open. Without it I still get everything you tell me,
-just not the `[STT]` lines.
+It copies `FactoryGame.log` (and its dated backups) into `C:\Sessions\satisfactory-mod\_scratch\game-logs\`, which
+I can read. Your own profile's `…\AppData\Local\FactoryGame\Saved\Logs` is access-denied to the account I run
+under - measured, `Test-Path` returns *Access is denied* - which is why the copy has to come from you.
 
 ### Session B - dedicated server, about 15 minutes (I start the server; you only join)
 
-5. **Server authority (tasks 6.3, 6.4).** I start the local dedicated server; you join it and host a new
+6. **Server authority (tasks 6.3, 6.4).** I start the local dedicated server; you join it and host a new
    world. In that session, flip `Preserve flora from vehicles` off from your client and drive a vehicle
    through flora; the removals must happen, and the `[STT]` lines must be in the **server's** log, not
    because your client decided anything. Then flip it back on and confirm the same drive protects. This is
    the test that the enforcement is server-side and that a connected player's settings are the session's
    settings.
-6. Save from the client and exit. I read `FactoryServer.log` from the server install afterwards.
+7. Save from the client and exit. I read `FactoryServer.log` from the server install afterwards.
 
 A real second player (a friend joining a hosted session) would strengthen 6.3 further - two clients disagreeing
 about nothing - but it is not needed for the above.
+
+## Settings do not persist (open defect, found 2026-12-29)
+
+In-session behaviour is fine: the 14:52 log answers 7,000 causes with `preserve=no by
+SaveTheTrees.PreserveFloraFromVehicles` after the master was turned off. What fails is that the value is not there
+after a save and reload.
+
+How the values are meant to travel, read from SML's source
+(`Mods/SML/Source/SML/Private/SessionSettings/SessionSettingsManager.cpp`) and matched against the game log: they
+are serialised into a **`SessionSettings=` option on the map travel URL** and read back at game-mode init from
+`GameModeBase->OptionsString`; SML rewrites that option on the running game mode whenever a setting changes
+(`OnOptionUpdated`, line 141), and `SerializeSettingsToString` (line 152) **skips any setting whose
+`GetPendingAppliedValue()` is empty**. The modding docs say the same from the other side: "Session Settings are
+currently stored in the Map Travel URL".
+
+Measured across every log on this machine: each travel URL carries a `SessionSettings=` option, and it always holds
+exactly one entry - `SML.ForceAllowCheats=…` - never a `SaveTheTrees.*` key. Loading an existing save does replay
+an options string (a travel shows `…?loadgame=ModTest_CALCULATOR?…SessionSettings=…`), so the replay half works.
+What is not settled is whether our values were ever in that string, and the two candidate causes are:
+
+1. our settings never get serialised into it - plausible, because SML skips an empty `GetPendingAppliedValue()` and
+   our settings use `FGUserSettingApplyType_UpdateInstantly`; or
+2. the game does not store the game mode's *current* options in the save at all, which would affect every mod's
+   session settings and is not ours to fix - the SML repository has an open issue in exactly that shape
+   ("Session Settings distinction between map URL and subsystem saved settings", #203).
+
+The 15:35 build adds the line that separates them: `[STT] settings as the mod sees them: N of 13 differ from their
+default (…)`, read at world init through the same `ResolveSetting` path the hooks use. Compared with the travel URL
+of the same load, that names the cause.
 
 ## Menu structure
 
@@ -93,10 +126,10 @@ What the game's own headers allow, read on 2026-12-29 after the menu check came 
 The single client log from 14:52-15:01 contains **37,128 `[STT]` lines**, and 36,088 of them are one kind:
 `setting resolved for this cause: preserve=… by …`. They come from opening a cause window on the vehicle's every-tick
 foliage step: the vehicle pair in that one session accounts for 36,025 of them, and 97% of the log is that line
-repeating the same answer. It costs nothing once 7.5 turns tracing off, but tracing is what a
-player is asked to turn on when reporting a problem, so 7.5 should also make that line say something once per change
-rather than once per tick (the per-occurrence decision lines - `sink …`, `radial damage …`, `plant destroy …` - are
-few and are the useful ones; they stay as they are).
+repeating the same answer. It costs nothing once 7.5 turns tracing off, but tracing is what a player is asked to
+turn on when reporting a problem, so 7.5 should also make that line say something once per change rather than once
+per tick (the per-occurrence decision lines - `sink …`, `radial damage …`, `plant destroy …` - are few and are the
+useful ones; they stay as they are).
 
 ## After these sessions
 
@@ -104,4 +137,5 @@ Task 7.5 (trace off by default), 7.7 (release fields in `SaveTheTrees.uplugin`),
 (create the mod page, upload the merged `SaveTheTrees.zip`, set compatibility to Works for Stable and
 Experimental). That is why the order matters: the only source change after your sessions is the trace default,
 so the binary you tested and the binary that gets uploaded differ by that one line, and no code path you
-exercised changes. If anything in the sessions above fails, fixing it comes before 7.5, and we re-test.
+exercised changes. If anything in the sessions above fails, fixing it comes before 7.5 and we re-test - which is
+now what the persistence defect means.

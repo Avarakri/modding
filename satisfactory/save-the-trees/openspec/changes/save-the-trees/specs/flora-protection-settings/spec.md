@@ -57,15 +57,18 @@ switch SHALL decide, and the mod SHALL record in its log what kind of cause that
 - **WHEN** an explosion the mod does not name clears foliage and explosion protection is on
 - **THEN** the plants are preserved anyway, and the log names the cause so a switch can be added for it
 
-### Requirement: Protected causes are on by default, the rest are off
-A newly created save with untouched settings SHALL have protection from the basic Nobelisk, Explosive
-Rebar and all wheeled vehicles enabled, and SHALL keep unmodded behaviour for the Cluster, Gas, Nuclear
-and Shockwave Nobelisks.
+### Requirement: Every switch is on by default
+A newly created save with untouched settings SHALL have every switch in the mod's list enabled, so the mod
+protects every cause it can protect without the player configuring anything. Turning a switch off is how a
+player asks for unmodded behaviour for that cause.
 
 #### Scenario: First run with no configuration
 - **WHEN** the pioneer starts a new save without opening the mod's settings at all
-- **THEN** a plain Nobelisk and a tractor both fail to remove the flora they are near, while a Cluster
-  Nobelisk still removes it
+- **THEN** a plain Nobelisk, a Cluster Nobelisk and a tractor all fail to remove the flora they are near
+
+#### Scenario: Getting the unmodded explosive back
+- **WHEN** the pioneer turns the Cluster Nobelisk switch off in a save that had never been configured
+- **THEN** a Cluster Nobelisk removes flora as the unmodded game does, while the other switches keep their effect
 
 ### Requirement: One rule for everyone in the session
 The protection in effect SHALL be a single value for the whole session: every player in that session

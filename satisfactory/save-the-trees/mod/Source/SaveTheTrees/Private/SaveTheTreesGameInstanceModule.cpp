@@ -799,6 +799,31 @@ namespace SaveTheTrees
         }
     }
 
+    // What the session settings manager actually holds for every key, once the world is up. Read from the same
+    // path the hooks use (ResolveSetting), so this is what the mod would act on, not what the menu shows. It is
+    // the evidence for the persistence question: after a save and reload, a key listed here as being at its
+    // default when the player had changed it means the chosen value never reached the loaded session - and
+    // comparing that with the SessionSettings option in the travel URL of the same log says whether the write
+    // into the save or the read back out of it is what failed.
+    static void DumpSettingsSnapshot(UWorld* World)
+    {
+        if (!World) { return; }
+        int32 Differing = 0;
+        FString Detail;
+        for (const FSaveTheTreesSetting& Row : USaveTheTreesGameInstanceModule::AllSettings())
+        {
+            const bool bValue = ResolveSetting(World, Row.Id);
+            if (bValue == Row.DefaultOn) { continue; }
+            ++Differing;
+            Detail += FString(Row.Id);
+            Detail += bValue ? TEXT("=on ") : TEXT("=off ");
+        }
+        UE_LOG(LogSaveTheTrees, Display,
+            TEXT("[STT] settings as the mod sees them: %d of %d differ from their default (%s)"),
+            Differing, USaveTheTreesGameInstanceModule::AllSettings().Num(),
+            Detail.IsEmpty() ? TEXT("none") : *Detail);
+    }
+
     // OnPostWorldInitialization is void(UWorld*, UWorld::InitializationValues) in this engine version.
     static void OnPostWorldInit(UWorld* World, UWorld::InitializationValues /*InitializationValues*/)
     {
@@ -809,6 +834,7 @@ namespace SaveTheTrees
         World->GetTimerManager().SetTimer(Handle, [WeakWorld]()
         {
             UWorld* W = WeakWorld.Get();
+            DumpSettingsSnapshot(W);
             DumpFoliageInventory(W);
             DumpPlantActors(W);
         }, 15.0f, false);
@@ -948,8 +974,10 @@ void USaveTheTreesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Pha
 // The ids, the player-facing text, the defaults and the asset paths for every switch. The name patterns that pick
 // which of these applies to a given cause sit next to the rules that use them (SaveTheTrees::GCauseRules).
 //
-// Defaults follow design D10: protected by default, opt out per type. The masters and everything the mod was built
-// to protect are on; the special Nobelisks are off, so they stay vanilla until the player asks otherwise.
+// Defaults follow design D10 as revised on 2026-12-29: every switch is on, so a fresh save protects everything the
+// mod can protect, including the special Nobelisks. The user asked for that in place of the original
+// "protect the basics, opt the specials in per type", which left a new save behaving inconsistently - a plain
+// Nobelisk safe but a Cluster one not. A player who wants unmodded behaviour for one explosive turns that box off.
 const TArray<FSaveTheTreesSetting>& USaveTheTreesGameInstanceModule::AllSettings()
 {
     static const TArray<FSaveTheTreesSetting> Settings = {
@@ -968,20 +996,20 @@ const TArray<FSaveTheTreesSetting>& USaveTheTreesGameInstanceModule::AllSettings
           true },
         { TEXT("SaveTheTrees.Explosion.Cluster"),
           TEXT("Cluster Nobelisk"),
-          TEXT("Off by default: this clears plants as the unmodded game does, unless you turn it on."),
-          false },
+          TEXT("The Cluster Nobelisk and the bomblets it scatters."),
+          true },
         { TEXT("SaveTheTrees.Explosion.Gas"),
           TEXT("Gas Nobelisk"),
-          TEXT("Off by default: poison clouds still clear plants unless you turn this on."),
-          false },
+          TEXT("The Gas Nobelisk and the poison cloud it leaves behind."),
+          true },
         { TEXT("SaveTheTrees.Explosion.Nuke"),
           TEXT("Nuclear Nobelisk"),
-          TEXT("Off by default, fallout included."),
-          false },
+          TEXT("The Nuclear Nobelisk, and its fallout."),
+          true },
         { TEXT("SaveTheTrees.Explosion.Shockwave"),
           TEXT("Shockwave Nobelisk"),
-          TEXT("Off by default."),
-          false },
+          TEXT("The Shockwave Nobelisk."),
+          true },
         { TEXT("SaveTheTrees.PreserveFloraFromVehicles"),
           TEXT("Preserve flora from vehicles"),
           TEXT("Driving into plants leaves them standing. Only wheeled vehicles clear plants in this game - trains "

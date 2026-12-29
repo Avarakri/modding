@@ -619,24 +619,29 @@ namespace SaveTheTrees
     }
 
     // Same trick for the other protected member: AActor::EndPlay (Actor.h:2145) cannot be named by any of the
-    // SUBSCRIBE_* macros from outside the class.
+    // SUBSCRIBE_* macros from outside the class. Inside the derived type the member must still be named through
+    // THAT type (&FActorEndPlayAccess::EndPlay, not &AActor::EndPlay): that is what [class.access.base] asks
+    // for, clang says so and MSVC lets it pass, which is how it survived 4 Windows test rounds and failed on the
+    // first Linux cross-compile. The pointer-to-member type is unchanged by the spelling, so HookInvoker's first
+    // template argument stays void(AActor::*)(EEndPlayReason::Type).
     struct FActorEndPlayAccess : public AActor
     {
         static void Install(void (*Before)(FEndPlayScope&, AActor*, EEndPlayReason::Type), TArray<FDelegateHandle>& OutHandles)
         {
-            using Invoker = HookInvoker<FEndPlayMember, &AActor::EndPlay>;
+            using Invoker = HookInvoker<FEndPlayMember, &FActorEndPlayAccess::EndPlay>;
             Invoker::InstallHook(TEXT("AActor::EndPlay"), GetDefault<AActor>());
             OutHandles.Add(Invoker::AddHandlerBefore(Before));
         }
     };
 
-    // Names the protected member so the hook can be installed; never instantiated, never constructed.
+    // Names the protected member so the hook can be installed; never instantiated, never constructed. Named through
+    // this type for the same [class.access.base] reason as FActorEndPlayAccess above.
     struct FVehicleFoliageStepAccess : public AFGWheeledVehicle
     {
         static void Install(void (*Before)(FVehicleStepScope&, AFGWheeledVehicle*, float),
             void (*After)(AFGWheeledVehicle*, float), TArray<FDelegateHandle>& OutHandles)
         {
-            using Invoker = HookInvoker<FVehicleStepMember, &AFGWheeledVehicle::TickPendingVehicleCollisions>;
+            using Invoker = HookInvoker<FVehicleStepMember, &FVehicleFoliageStepAccess::TickPendingVehicleCollisions>;
             Invoker::InstallHook(TEXT("AFGWheeledVehicle::TickPendingVehicleCollisions"), GetDefault<AFGWheeledVehicle>());
             OutHandles.Add(Invoker::AddHandlerBefore(Before));
             OutHandles.Add(Invoker::AddHandlerAfter(After));

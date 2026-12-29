@@ -328,7 +328,22 @@ the licence was decided the same hour (D12) and the target requirements are reco
         happens by itself once you stop pinning one target. `package.ps1` now follows that shape: `-Server` and
         `-Linux` omit the target name, `-ClientTarget` applies only to a single-target dev run, and the script
         prints the `Binaries` entries of every package it writes, so an empty target half cannot pass as success.
-      - Not yet done: the LinuxServer half. That run started at 14:21 with `-serverplatform=Win64+Linux`.
+      - 14:31 - all four targets now package. `SaveTheTrees.zip` is 39,357,378 B and holds `Windows/`
+        (FactoryGameSteam + FactoryGameEGS), `WindowsServer/` (FactoryServer Win64) and `LinuxServer/`
+        (`libFactoryServer-SaveTheTrees-Linux-Shipping.so` 171,160 B, plus `.sym`, `.debug`, `.modules`) with cooked
+        content in each - the layout ContentLib describes. 7.4 is done by the mod's own build; what is left on the
+        repository side is the release fields in 7.7.
+      - 14:26 - the Linux build found a real bug that four Windows rounds could not: the two protected-member
+        accessors named their member through the base type (`HookInvoker<FEndPlayMember, &AActor::EndPlay>` inside
+        `struct FActorEndPlayAccess : public AActor`), and clang rejects that while MSVC accepts it -
+        `'EndPlay' is a protected member of 'AActor'`, with the note `must name member using the type of the current
+        context 'SaveTheTrees::FActorEndPlayAccess'`, twice (the other was `TickPendingVehicleCollisions`).
+        Spelling it as `&FActorEndPlayAccess::EndPlay` is what [class.access.base] asks for, gives exactly the same
+        pointer-to-member type, and compiles on both toolchains. Worth remembering for the next protected-member hook
+        in this codebase, and a reminder that a Shipping Windows build is not a conformance check.
+      - Follow-up this creates: the game has the 12:15 build installed and the source changed at 14:30, so any
+        further in-game check (6.4 on the dedicated server, or the settings page round) must install from the fresh
+        package rather than trusting the copy already on disk.
 - [x] 7.6 Publish the mod under GPL-3.0 and make that visible where the code lives
       Status 2026-12-29 12:40: done at repository level. `LICENSE` (the GPLv3 text, 35,149 bytes, fetched from
       gnu.org) is at the root of `C:\Source\modding`, and both READMEs now name the licence and say where it

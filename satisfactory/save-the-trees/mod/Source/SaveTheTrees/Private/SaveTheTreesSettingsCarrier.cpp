@@ -39,10 +39,18 @@ void ASaveTheTreesSettingsCarrier::BeginPlay()
     // SML's own note for subsystems: skipping super leaves the subsystem unhandled.
     Super::BeginPlay();
 
-    if (!bHaveSavedValues || bRestoreScheduled) { return; }
-
     UWorld* World = GetWorld();
     if (!World || !World->IsGameWorld()) { return; }
+
+    // One line saying this actor exists in this world at all. Without it a log with no other carrier lines is
+    // ambiguous - it would be impossible to tell "SML never spawned it" from "it was there but the save system never
+    // called the save hooks", which is the exact question this round is asking. It also says, before anything is
+    // written or restored, whether the save file handed this actor any values.
+    UE_LOG(LogSaveTheTrees, Display,
+        TEXT("[STT] save carrier: alive in world %s, holding %d value(s) from the save file so far"),
+        *GetNameSafe(World), SavedValues.Num());
+
+    if (!bHaveSavedValues || bRestoreScheduled) { return; }
 
     bRestoreScheduled = true;
     // Bound to this actor, so it cannot outlive it; the handle is a member only because the API wants an lvalue.

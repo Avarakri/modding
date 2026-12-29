@@ -392,8 +392,16 @@
         so nothing grows, explodes or drives. That needs someone to join from the game, which is 6.3/6.4b territory.
       - Note on reading these logs: the dedicated server writes ANSI colour escapes *inside* words, so a plain
         `Select-String` for `Mod plugin` finds nothing while the line is there. Strip the escapes before matching.
-- [ ] 6.5 Verify turning a protection off restores unmodded behaviour exactly (a plain Nobelisk next to a tree
+- [x] 6.5 Verify turning a protection off restores unmodded behaviour exactly (a plain Nobelisk next to a tree
       with explosion protection off) and record the on/off comparison in `docs/testing.md`
+      Status 2026-12-29 16:56, closed on the player's observation with the evidence type named. Asked how to close
+      the two off/on pairs - they had never been run for a log - the answer was to take the observation and say so.
+      The split, recorded in full under "Confirmed by observation, not by the log" in `docs/testing.md`: the vehicle
+      master answering `off` is logged (~7,000 `preserve=no by SaveTheTrees.PreserveFloraFromVehicles`, 14:52), so
+      the decision path is measured; the visible result of it, and everything about the explosion master being turned
+      off, rests on the player's report. No log anywhere contains an explosion-master `preserve=no` line - the newest
+      session has nine `VETOED by explosion` lines and a save write of `0 of them different from their default`, so
+      that session never switched anything off.
       Status 2026-12-29 15:16, half evidenced. The vehicle half: 7,000 causes resolved `preserve=no by
       SaveTheTrees.PreserveFloraFromVehicles` in the 14:52 session, which is the master answering for every vehicle
       type at once - the intended off-path, and the first measurement of it. The explosion half is still owed: no

@@ -39,13 +39,13 @@ the count of settings is 0, the wrong build was loaded and nothing else in the s
    ships. ~~and are all thirteen ticked on a fresh save~~ **the values are confirmed** - round 11's load of an
    untouched save logged `0 of 13 differ from their default`, which is the all-on default working. Only the layout is
    unknown.
-3. **Off restores vanilla exactly (task 6.5).** Turn `Preserve flora from explosions` off. Throw a basic
-   Nobelisk next to a berry bush: it must die as if the mod were not installed. Turn it back on, throw
-   another: the bush must survive. Same pair of shots with a Spore Flower: it must die **both** times -
-   the mod never touches those.
-4. **Vehicles (tasks 5.2, 6.5).** Turn `Preserve flora from vehicles` off, drive the tractor through a bush:
-   removed. Turn it on, drive through another: left alone. Also worth a glance: does the tractor handle
-   normally while protected - no change to how it drives or collects?
+3. ~~Off restores vanilla exactly (task 6.5)~~ **closed 2026-12-29 on the player's observation, not on a log line.**
+   See "Confirmed by observation, not by the log" below - the evidence here is weaker in kind than everywhere else in
+   this file, and that is stated deliberately.
+4. ~~Vehicles (tasks 5.2, 6.5)~~ **closed the same way.** The one part that *is* logged is the vehicle master
+   answering off: about 7,000 causes resolved `preserve=no by SaveTheTrees.PreserveFloraFromVehicles` in the 14:52
+   session. What is not logged anywhere is what the player saw as a result. The tractor-handling glance is also the
+   player's, reported as normal.
 5. ~~Persistence~~ **closed 2026-12-29 16:17 (round 9).** It was diagnosed first - neither our settings nor SML's own
    Force Allow Cheats survive a save and reload, which is why the mechanism is written up under "Settings do not
    persist" - and then fixed with the save carrier, so a switch changed mid-session now comes back with the save.
@@ -191,6 +191,23 @@ back to its original path. Saving *as* ModTest4 rather than overwriting ModTest3
   their documented all-on defaults. That is task 6.9, and `holding 0` is the correct outcome, not a fault.
 - **ModTest3** still carries the thirteen values from round 9, so loading it should restore `Tractor=off` again - the
   remove-then-add-back case: values set before the mod was removed come back once it is installed again.
+
+## Confirmed by observation, not by the log
+
+Most lines in this file are backed by a log excerpt. Two checks cannot be, and were closed on the player's report
+instead. Asked how to handle that, the answer was to take the observation and say so - so the evidence type is named
+wherever it applies:
+
+| Check | What the logs do carry | What rests on the player's word |
+|---|---|---|
+| Turning `Preserve flora from vehicles` off lets vehicles remove flora again | the decision path: ~7,000 `preserve=no by SaveTheTrees.PreserveFloraFromVehicles` in the 14:52 log | that the flora visibly went away, and that turning it back on protected it |
+| Turning `Preserve flora from explosions` off restores unmodded behaviour | nothing - no `preserve=no` line for the explosion master appears in any copied log; the newest session has nine `VETOED by explosion` lines and its save write says `0 of them different from their default`, so nothing was turned off in it | a Nobelisk killing a bush with the master off, and the same bush surviving with it on |
+| Tractor driving and collecting feel unchanged while flora is protected | the hook and gate lines showing the checks are cheap and never cancel an action | the feel of driving |
+
+The practical difference matters if one of these ever breaks: a log-backed claim can be re-checked against an old
+session, an observation-backed one needs a new session. The vehicle pair is the better-evidenced of the two behaviour
+pairs, because the `preserve=no` lines at least prove the master was read and answered `off` - it is only the visible
+consequence that is unrecorded. For the explosion master, even that half is missing.
 
 ## Round 11 - the mod is added back (task 6.8 half 2, and 6.9), verified 16:43
 

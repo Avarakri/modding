@@ -133,8 +133,9 @@ and finds no load errors. Reinstalled, the same save comes back exactly as it wa
 restored and acted on. A save that never had the mod gets the documented defaults immediately, and its next save keeps
 them.
 
-Still pre-release: a few behaviour pairs (turning a protection off and confirming the unmodded result) and a
-multiplayer/dedicated-server check are outstanding, and the `[STT]` trace is still on by default.
+Still pre-release: a multi-player and dedicated-server check is outstanding, the `[STT]` trace is still on by default,
+and one detail of the in-game settings page has not been looked at since it was changed. What was checked by playing
+rather than by a log line is listed as such in `docs/testing.md`.
 
 ## What publishing still needs
 

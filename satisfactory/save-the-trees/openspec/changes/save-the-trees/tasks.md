@@ -616,15 +616,21 @@ the licence was decided the same hour (D12) and the target requirements are reco
       Status 2026-12-29 12:40: done at repository level. `LICENSE` (the GPLv3 text, 35,149 bytes, fetched from
       gnu.org) is at the root of `C:\Source\modding`, and both READMEs now name the licence and say where it
       applies. Chosen by the user from the options in D12, after measuring that SML and FicsIt-Networks are both
-      GPL-3.0 and that ficsit.app stores no licence at all. Still owed: pointing the mod page's source link at a
-      public repository (7.8).
+      GPL-3.0 and that ficsit.app stores no licence at all.
+      Update 2026-12-29 19:22: the public repository exists - **https://github.com/Avarakri/modding**, created
+      public with `main` pushed (GitHub reports `private: false`, `license: GPL-3.0`, default branch `main`). The
+      mod README's first paragraph now names it and the issue tracker. There is still no licence field to fill in on
+      ficsit.app, which is why the statement has to live in the repo and in the page text (see 7.8).
 - [x] 7.7 Set the release fields in `SaveTheTrees.uplugin` and verify them with the SMR uplugin validator:
       Status 2026-12-29 17:01: `SemVersion`/`VersionName` are `1.0.0` with `Version` 1, and `IsBetaVersion` is
       false. `GameVersion` stays `>=520140`, which is not a guess about this mod's own compatibility - it is read
       from `C:\Source\SatisfactoryModLoader\Mods\SML\SML.uplugin`, the requirement SML 3.12.1 itself declares, so
       the mod asks for exactly the game range its dependency supports; the README now says that rather than just
-      quoting the number. `DocsURL`/`SupportURL` are still empty and stay that way until the public repository
-      exists - inventing a URL would be worse than leaving them out. Verified by reading the manifest back out of the
+      quoting the number. `DocsURL`/`SupportURL` were left empty until the repository existed rather than invented;
+      at 19:18 they are filled in - `CreatedByURL` the author, `DocsURL` this folder, `SupportURL` the issue tracker,
+      `MarketplaceURL` still empty because the mod is not sold anywhere - and the file was checked by parsing it as
+      JSON (`scripts/../check-uplugin.py` in the scratch tools), not by eye. These are metadata only: no code reads
+      them, so they reach a shipped binary at the next package. Verified by reading the manifest back out of the
       package that was built at 17:01 (`Windows/SaveTheTrees.uplugin`, 761 B), not from the source file, since that
       is the copy the repository would receive. The SMR validator itself is a web form and has not been run;
       task 7.8's upload is where it gets exercised, and it is the last thing standing between here and a public page.
@@ -634,6 +640,14 @@ the licence was decided the same hour (D12) and the target requirements are reco
       `IsBetaVersion` false, and `DocsURL`/`SupportURL` pointing at the public repository once it exists. The file is
       already correct in shape — it declares the UBT module and depends on SML `^3.12.1` — it is the version numbers
       and the beta flag that still say "private".
+- [ ] 7.9 Rewrite every piece of player-visible text by hand (the owner's task, before release).
+      The strings are currently written by an assistant and read like it. `docs/ui-text.md` inventories all of them
+      verbatim - the three section names, thirteen labels, thirteen descriptions, the mod page fields, and the log
+      banner - with file and line for each, and says which expected strings do not exist. Two rules for whoever
+      edits it: the setting **keys** are how existing saves match a value, so only labels and descriptions change;
+      and four of the thirteen descriptions are not strings at all but a sentence composed over the option's own
+      name (`Whether %s may clear plants while this mode is installed.`), so either write real tooltips for those four
+      or keep the composition. After editing: `scripts/package.ps1 -Server -Linux` and `scripts/install.ps1`.
 - [ ] 7.8 Write the mod repository page and upload the combined zip: mod reference `SaveTheTrees` (immutable once
       created, and it must match the plugin folder and C++ source folder, which it does), name, short description,
       full description in Markdown covering what the mod does, the thirteen switches and their defaults, the
@@ -641,6 +655,32 @@ the licence was decided the same hour (D12) and the target requirements are reco
       icon, and the compatibility state set to Works for the branches tested. A C++ upload goes through automated
       approval (the docs say about 1–3 minutes). Before this, 7.4 and 7.7 have to be done, and 7.5 so the shipped
       build is quiet by default.
+      Status 2026-12-29 19:25, what is ready and what is not, with the distribution question answered:
+      - **Where this mod is published is ficsit.app, not the Steam Workshop.** Read from the docs rather than
+        assumed: the whole modding documentation tree mentions "workshop" only as the in-game Workshop/Workbench
+        building (github.com/satisfactorymodding/Documentation), and the install pages describe loading mods from the
+        game's `Mods` directory via SMM or ficsit-cli with no subscription mechanism anywhere
+        (docs.ficsit.app/satisfactory-modding/latest/ManualInstallDirections.html, .../ForUsers/DedicatedServerSetup.html).
+        The Steam hub for the game does have a Workshop tab, but its body is scripted so I could not read what is in
+        it, and the docs say nothing about publishing a C++ plugin there - so "no, and here is the evidence I have"
+        is as far as I can go, and I am not claiming the opposite as a fact.
+      - **One package covers both stores and both server platforms** and that is what `package.ps1` already builds:
+        one `SaveTheTrees.zip` with `Windows` (Steam and Epic client binaries), `WindowsServer` and `LinuxServer`
+        (docs.ficsit.app/satisfactory-modding/latest/Development/BeginnersGuide/ReleaseMod.html). A C++ upload waits
+        for automated approval, about 1-3 minutes (UploadToSMR page). Server compatibility is shown per version in the
+        page's table, so 6.4's dedicated-server session is what lets that be claimed honestly.
+      - **Attribution**: the page's author is the ficsit.app account, and the model also carries a list of attributed
+        users with role strings, plus a source-code link and a display image
+        (github.com/satisfactorymodding/smr-api, `schemas/mod.graphql`). There is **no licence field** - licence lives
+        in the repo and has to be repeated in the page text. In-game, author text comes from the `.uplugin`
+        (`CreatedBy`, `CreatedByURL`), which is now filled in. The ToS grants ficsit.app a non-exclusive licence and
+        bars links to off-site mod binaries, which is worth knowing before putting a dropbox link anywhere.
+      - **Still missing for the page**: the rewritten settings text (7.9), an icon - three candidates were generated
+        with the local ComfyUI at `_scratch/icons/` and none of them measured as asked (a green canopy and a gray
+        field came out, but never a brown trunk: sampled at the trunk region they read `(166,168,158)` and
+        `(163,183,162)`), while a flat icon drawn with code at `_scratch/icons/flat-512.png` samples exactly right
+        `(128,130,132)` field, `(84,139,89)` canopy, `(109,86,70)` trunk - so the choice is the owner's, and the
+        generator is ready to run again; screenshots; and the description text.
 
 ## Workflow follow-up
 

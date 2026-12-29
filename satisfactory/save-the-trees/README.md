@@ -125,8 +125,10 @@ gotchas; the header of that file says which parts have since been superseded.
 Working and verified across the live test rounds recorded in `docs/testing.md`: explosions and vehicles leave flora standing, spore flowers and
 gas pillars still break, the chainsaw and hand-harvesting still work, progression rocks are unaffected, the settings
 page renders the thirteen switches from code with no content assets, and changed settings come back with the save.
-Every claim in `docs/testing.md` names the round and the log line that supports it. Still pre-release: adding and
-removing the mod mid-game has not been exercised yet, and the `[STT]` trace is still on by default.
+Every claim in `docs/testing.md` names the round and the log line that supports it. **Removing the mod from a save
+that had it is verified clean**: the game reports the mod's saved objects as a class it no longer has, skips them, and
+finds no load errors. Still pre-release: adding the mod back has not been exercised yet, and the `[STT]` trace is
+still on by default.
 
 ## What publishing still needs
 

@@ -243,7 +243,9 @@ is the split the vehicle spec's "trains behave as unmodded" scenario relies on.
 - **[Over-protection: driving over collectible plants stops yielding their drops]** → Accepted and
   documented in the mod's settings text; the user asked for plants not to be destroyed.
 - **[Session Settings persist in the map travel URL]** → Removing the mod leaves stale keys in old saves.
-  Harmless, but note it in the mod's README.
+  Measured 2026-12-29 16:33: it does leave them - a save's load URL still listed all thirteen `SaveTheTrees.*`
+  values after the mod had been removed - and SML parses them with no mod present without complaining, while the
+  save's own actor is reported as a `deleted class` and skipped. Harmless, as assumed.
 - **[Two sources of truth for the same behaviour]** (a client that also filters removals could disagree
   with the server) → Enforce only where the world is authoritative, and check with two players in one
   session as an explicit task.

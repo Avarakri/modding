@@ -15,6 +15,7 @@ have not. Per-round evidence lives in `docs/test-reports/`; this file is the ind
 | 7 | 15:35 | **Defaults changed at the user's request: all thirteen switches are now on** (design D10 revised). **Persistence tested and it fails - but not for us alone:** SML's own Force Allow Cheats does not survive a save and reload either, so the storage path is the limitation, not our code. See "Settings do not persist"; the options are priced in `design.md` F1 and the direction is an open decision |
 | 8 | 16:11 binary, no session | The save carrier was built and installed (187,904 B): the thirteen values stored in the save file by an actor implementing the game's own save interface, fed back into the session settings on load |
 | 9 | 16:13, **187,904 B** | **Settings now persist across save and reload - the defect from round 7 is closed.** Change Tractor off, save, quit, reload: the log shows the carrier `loaded with 13 stored setting(s) from the save file`, `restored SaveTheTrees.Vehicle.Tractor = off (the session had on)`, and fifteen seconds later the independent snapshot reads `1 of 13 differ from their default (SaveTheTrees.Vehicle.Tractor=off )`. A second save re-captured it. The two design unknowns are both resolved positively: the game does serialise a subsystem SML spawned, and the restore lands after SML's travel-URL read. Nothing in the save path complained. Not yet run: remove-the-mod and add-it-back (tasks 6.8/6.9), and Session A's other checks. See "The save carrier" |
+| 10 | 16:27-16:33, mod **removed** from the game | **Removing the mod mid-game is clean.** ModTest3, which carries thirteen values, loaded and played with the mod gone; the game skipped our actor as a `deleted class` and reported `NO LOAD ERRORS FOUND`, and the session contains no `LogSaveTheTrees` line at all. The save's thirteen stale settings keys parsed without complaint. Saved as ModTest4, which therefore has no carrier - that is the save for the add-back half. See "Round 10" |
 | - | current | Linux and dedicated-server targets compile; the mod loads headless on a Windows dedicated server (`[STT] Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`, no error) |
 
 ## What is owed, and who can do it
@@ -148,6 +149,45 @@ repeating the same answer. It costs nothing once 7.5 turns tracing off, but trac
 turn on when reporting a problem, so 7.5 should also make that line say something once per change rather than once
 per tick (the per-occurrence decision lines - `sink …`, `radial damage …`, `plant destroy …` - are few and are the
 useful ones; they stay as they are).
+
+## Round 10 - remove the mod mid-game (tasks 6.8/6.9)
+
+**Half 1, removal: verified at 16:33.** The mod was taken out by moving `FactoryGame\Mods\SaveTheTrees` to
+`FactoryGame\Mods-disabled\SaveTheTrees` at 16:27 - nothing deleted, only `SML` left in `Mods`, and a recursive
+search of the game tree found no other copy; the client was not running at the time. The user then loaded the save
+that already carries thirteen values (ModTest3), reports it loaded and played normally, and saved it as a new save,
+ModTest4. From that session's log (`game-logs/FactoryGame_.log`, last write 16:33:22):
+
+```
+LogUObjectGlobals: Warning: Failed to find object 'Class /Script/SaveTheTrees.SaveTheTreesSettingsCarrier'
+LogSave: Warning: Got object [Persistent_Level:...PersistentLevel.SaveTheTrees_SaveTheTreesSettingsCarrier] of deleted class [/Script/SaveTheTrees.SaveTheTreesSettingsCarrier]
+LogSave: Warning: ========= Unknown Classes =========
+LogSave: Warning: /Script/SaveTheTrees.SaveTheTreesSettingsCarrier
+LogSave: Display: ========= [] NO LOAD ERRORS FOUND =D =========
+```
+
+That is the ordinary modded-save case in the game's own words: the actor in the file belongs to a class the loader no
+longer has, it is skipped, and the load is reported as having no errors. Three more things that log settles:
+
+- **Nothing of ours ran at all** - zero `LogSaveTheTrees` matches in the whole session, no banner, and
+  `LogPluginManager` mounts only SML. There was no half-installed state that could misbehave.
+- **The stale settings keys are harmless**, which is what the risk note "removing the mod leaves stale keys in old
+  saves" was worried about. The load URL still carried all thirteen `SaveTheTrees.*` values from that save's
+  creation snapshot; SML parsed them without complaint and nothing read them.
+- The other entries in that summary (`Build_Locker_MK1_C_…`, an unloaded World Partition cell) appear in sessions
+  where the mod is installed too, so they are the save's own and not ours.
+
+A save was written at 16:33:15 - the `New/Old Root size mismatch!` line that accompanies every save on this install.
+The log never prints a save file name, so "named ModTest4" is the user's report rather than something read here.
+
+**Half 2, adding it back: armed from 16:36.** The mod is installed again - `Mods` holds `SaveTheTrees` and `SML`,
+`Mods-disabled` is empty. Saving *as* ModTest4 instead of overwriting ModTest3 left two useful saves:
+
+- **ModTest4** was written while unmodded, so the carrier is not in it. Loading it should log `alive in world
+  Persistent_Level, holding 0 value(s) from the save file so far` with no restore, and the settings should be at
+  their documented all-on defaults. That is task 6.9, and `holding 0` is the correct outcome, not a fault.
+- **ModTest3** still carries the thirteen values from round 9, so loading it should restore `Tractor=off` again - the
+  remove-then-add-back case: values set before the mod was removed come back once it is installed again.
 
 ## The save carrier (round 9: it works)
 

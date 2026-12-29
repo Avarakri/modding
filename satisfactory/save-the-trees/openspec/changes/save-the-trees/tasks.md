@@ -343,12 +343,19 @@
 
 ### 6.8 the add/remove case, which is the requirement the carrier exists for (added 2026-12-29 16:25)
 
-- [ ] 6.8 With a save that already carries values: quit, remove the mod, load that save. It must load and play
+- [x] 6.8 With a save that already carries values: quit, remove the mod, load that save. It must load and play
       unmodded with no new complaints about SaveTheTrees (the objects belong to a class the loader does not have -
       that is the ordinary modded-save case, but this mod promised it, so it gets run). Then add the mod back and
       load again: the carrier is gone from that save (nothing wrote it while unmodded), so the settings come up at
       their documented defaults rather than the removed-mod values. Say which of those two the player sees, and make
       sure the README says it too.
+      **Removal verified 2026-12-29 16:33** (testing.md round 10, user verdict plus the log): ModTest3 loaded and
+      played; the game logged `Got object …SaveTheTrees_SaveTheTreesSettingsCarrier of deleted class
+      /Script/SaveTheTrees.SaveTheTreesSettingsCarrier`, listed that class under Unknown Classes, and then
+      `NO LOAD ERRORS FOUND`. Zero `LogSaveTheTrees` lines in the session, so nothing of ours was half-running, and
+      the thirteen stale settings keys in the load URL parsed without complaint - the "stale keys" risk in D2 is
+      therefore measured and harmless. The save was written as ModTest4, which has no carrier in it and is the save
+      6.9 runs on; ModTest3 still carries the values, so it covers remove-then-add-back.
 - [ ] 6.9 Add the mod mid-game to a save that has never had it: the carrier appears empty, the defaults apply
       immediately, and the first save writes it. Same log lines, and the `holding 0 value(s) from the save file so
       far` line is expected here - it is what the first load of this round's test save showed, and it was correct.

@@ -298,12 +298,29 @@
       `USubsystemActorManager` spawned, and does our `PostLoadGame` land after SML's travel-URL parse (so pushing
       values into the settings manager from there is not overwritten)? If subsystems turn out not to be saved, the
       fallback shape is a plain level actor or an Actor Mixin on the PlayerState - a change of outer, not a redesign.
+      Status 2026-12-29 16:11: the probe and the feature were built together, because the probe's answer is simply
+      whether the carrier's own log lines appear - a throwaway version would have cost a second round for nothing.
+      Built and installed at 187,904 B; the next client log settles the two unknowns.
 - [ ] 6.7 Implement the carrier: thirteen `UPROPERTY SaveGame` booleans on that subsystem; `PostLoadGame` pushes them
       into `USessionSettingsManager`; `SubscribeToAllOptionUpdates` mirrors every change back into them so the next
       save stores it. The settings page, the replication and the hook decision path stay exactly as they are - the
       carrier is a shadow copy, not a second source of truth. Test as a task of its own: set a switch, save, reload,
       confirm the value and the behaviour; then remove the mod, load the same save and confirm it is clean; then add
       it back mid-game.
+      Status 2026-12-29 16:11: implemented, with one deviation from the wording above. Rather than subscribing to
+      option updates, the carrier copies the settings in `PreSaveGame` - the call the save system makes right before
+      it serialises, where the values are guaranteed current, and it removes both a subscription and a mirror that
+      could fall out of step with the thing it mirrors. Files: `SaveTheTreesSettingsCarrier.h/.cpp`; a root Game World
+      Module (`SaveTheTreesWorldModule.h/.cpp`) whose only content is `ModSubsystems.Add(carrier class)`, so SML
+      spawns it in the construction phase - one root module per module *type* is allowed, so it sits beside the game
+      instance module; `SaveTheTreesLog.h`, so both files write to one category; and
+      `USaveTheTreesGameInstanceModule::ReadSettingValue`, so the carrier reads a setting through exactly the path the
+      hooks use.
+      In a log the carrier is the lines starting `[STT] save carrier:` - `the save system is loading this actor` and
+      `loaded with N stored setting(s) from the save file` say whether the save system reaches it at all; `wrote N
+      setting(s) into the save` is the capture; `restored <id> = ...` and `restore finished` are the return trip.
+      Read with the 15 s `settings as the mod sees them` line, those answer both unknowns: is the actor serialised,
+      and did the restore land after SML's travel-URL read rather than before it.
 - [ ] 6.3 Verify the enforcement is authoritative: with a guest in a hosted session turning vehicle protection
       off, confirm the host and every other player see vehicles removing flora from that point on and nobody sees
       a different world

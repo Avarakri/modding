@@ -13,6 +13,7 @@ have not. Per-round evidence lives in `docs/test-reports/`; this file is the ind
 | 5 | 9 | **The settings page renders.** The thirteen switches are there, grouped as two sections - Explosions and Vehicles - with each master first in its list, and the per-type switches have no effect while their master is off. That gating is the design (`DecidePreserve` = master AND per-type), not a fault. The layout is one level flatter than intended; see "Menu structure" below. Tooltips and wording went uncommented, so those stay unverified |
 | 6 | 14:31 | **Client log read for the first time.** Banner in the client confirms the build: `13 session setting(s) registered, 11 hook(s) installed`. The vehicle pair happened: 29,025 causes `preserve=yes by SaveTheTrees.Vehicle.Tractor` and 7,000 `preserve=no by SaveTheTrees.PreserveFloraFromVehicles` (master off). A special Nobelisk was switched on and honoured: 54 `yes by SaveTheTrees.Explosion.Cluster`, plus BasicNobelisk 5, ExplosiveRebar 4. 161 sink lines show `VETOED by explosion` on bushes/mushrooms/flower bushes; collectible plants come through as `protected=yes -> allowed` as designed. Nothing mod-side errored. The log's last write is 15:01, so this session predates the SubOptionTo change |
 | 7 | 15:35 | **Defaults changed at the user's request: all thirteen switches are now on** (design D10 revised). **Persistence tested and it fails - but not for us alone:** SML's own Force Allow Cheats does not survive a save and reload either, so the storage path is the limitation, not our code. See "Settings do not persist"; the options are priced in `design.md` F1 and the direction is an open decision |
+| 8 | 16:11 binary, **no session yet** | **The save carrier is built and installed** (187,904 B): the thirteen values are stored in the save file by an actor that implements the game's own save interface, and fed back into the session settings on load. Not built for anything else - Session A's other checks are still owed. See "The save carrier" |
 | - | current | Linux and dedicated-server targets compile; the mod loads headless on a Windows dedicated server (`[STT] Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`, no error) |
 
 ## What is owed, and who can do it
@@ -141,6 +142,31 @@ repeating the same answer. It costs nothing once 7.5 turns tracing off, but trac
 turn on when reporting a problem, so 7.5 should also make that line say something once per change rather than once
 per tick (the per-occurrence decision lines - `sink …`, `radial damage …`, `plant destroy …` - are few and are the
 useful ones; they stay as they are).
+
+## The save carrier (what the 16:11 build is for)
+
+The build installed at 16:11 carries the thirteen values in the save file itself (design F1, tasks 6.6-6.7). It is
+also the probe: whether the game's save system serialises an actor that SML spawned for the world has never been
+observed in this mod, and whether it does decides if this design stands.
+
+1. Load the test save, change one switch - the Tractor one is easiest to see - and press **Save**.
+2. Quit to menu, load the save again, open the settings page. **Expected: the change is still there.** Before this
+   build it always went back.
+3. Blow something up near a plant so the game saves again, and repeat step 2 once, so it is not a one-time fluke.
+4. Run the copy script, and look in the log for lines starting `[STT] save carrier:`.
+
+What each line would tell us:
+
+| line | meaning |
+|---|---|
+| `wrote 13 setting(s) into the save, N of them different from their default` | the capture ran, so the save system is asking this actor to save |
+| `the save system is loading this actor` / `loaded with N stored setting(s) from the save file` | the carrier came back out of the save file - the part that was unknown |
+| `restored <id> = off (the session had on)` / `restore finished, N value(s) applied` | the values reached the session, and how long after the load |
+| none of those lines at all | subsystems are not serialised. The fallback is a plain level actor or a PlayerState mixin - a change of outer, not a redesign |
+
+Also look at `settings as the mod sees them ...` fifteen seconds in. If it lists the value the save carried, the
+restore beat SML's own travel-URL read; if the default is back, two seconds was not enough and the push has to hang
+off an event instead of a timer.
 
 ## After these sessions
 

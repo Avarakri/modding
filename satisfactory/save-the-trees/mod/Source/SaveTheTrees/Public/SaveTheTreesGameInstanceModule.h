@@ -17,6 +17,8 @@
 #include "Module/GameInstanceModule.h"
 #include "SaveTheTreesGameInstanceModule.generated.h"
 
+class UWorld;
+
 // One switch on the save's settings page, and everything the code needs to honour it. Keeping the id, the
 // player-facing text, the default and the class names in one row is deliberate: a rule that names a cause in the
 // hooks but has no setting row (or the other way round) is exactly how the first test rounds went wrong.
@@ -47,6 +49,11 @@ public:
 
     // Every setting this mod has, masters first. Used to register the assets and, later, to author them.
     static const TArray<FSaveTheTreesSetting>& AllSettings();
+
+    // What one setting is worth right now, read the same way the hooks read it: the session settings manager if the
+    // world has one, this table's default if it does not. The save carrier goes through here so the value it puts
+    // in the save is the value the mod would act on, not the value a widget happens to be showing (design F1).
+    static bool ReadSettingValue(UWorld* World, const TCHAR* SettingId);
 
 protected:
     virtual void DispatchLifecycleEvent(ELifecyclePhase Phase) override;

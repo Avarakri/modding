@@ -51,13 +51,16 @@
 #include "Misc/CommandLine.h"
 #include "Modules/ModuleManager.h"
 #include "Patching/NativeHookManager.h"
+#include "SaveTheTreesLog.h"
 #include "SessionSettings/SessionSetting.h"
 #include "SessionSettings/SessionSettingsManager.h"
 #include "Settings/FGUserSettingApplyType.h"
 #include "SaveTheTreesSettingsCategories.h"
 #include "WheeledVehicles/FGWheeledVehicle.h"
 
-DEFINE_LOG_CATEGORY_STATIC(LogSaveTheTrees, Log, All);
+// Declared in SaveTheTreesLog.h so the save carrier writes to the same category. This macro takes only the name -
+// the severities belong to the declaration, and repeating them here is a compile error.
+DEFINE_LOG_CATEGORY(LogSaveTheTrees);
 
 namespace SaveTheTrees
 {
@@ -842,6 +845,16 @@ namespace SaveTheTrees
 }
 
 // ------------------------------------------------------------------ module lifecycle
+
+// What the settings are worth from the mod's point of view, for anything outside this file - today that is the save
+// carrier, which has to store what the mod would actually honour rather than what a widget happens to display. It is
+// a plain pass-through to the same read the hooks use, on purpose: two ways to ask that question could disagree.
+bool USaveTheTreesGameInstanceModule::ReadSettingValue(UWorld* World, const TCHAR* SettingId)
+{
+    // Qualified, because the read lives inside the mod's own namespace and this definition is outside it.
+    return SaveTheTrees::ResolveSetting(World, SettingId);
+}
+
 USaveTheTreesGameInstanceModule::USaveTheTreesGameInstanceModule()
 {
     // SML only instantiates a root module when its CDO says so (PluginModuleLoader.cpp:54).

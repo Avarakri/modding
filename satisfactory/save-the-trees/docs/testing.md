@@ -10,7 +10,7 @@ have not. Per-round evidence lives in `docs/test-reports/`; this file is the ind
 | 1-2 | 1-5 | How the game removes a plant: four foliage sinks, radial damage, and actor damage/destroy for the collectible plants. `docs/notes-2026-12-28.md` |
 | 3 | 6 | First protection pass; showed the game's own tags leave out exactly the plants meant to be safe, which is why the rule is cause-based (D3), not species-based |
 | 4 | 7 | **User verdict: "Test was completely successful."** Explosions and the tractor vetoed on berry bushes (245 vetoes on one bush, still standing), Spore Flowers still destructible, special Nobelisks and nuclear/cluster/shockwave left vanilla, no errors. `docs/test-reports/round-4-flora-and-vehicles.md` |
-| 5 | 9 | Never played. 13 session settings became real (registered at runtime), so the settings page became worth looking at |
+| 5 | 9 | **The settings page renders.** Menu check 2026-12-29 afternoon: the thirteen switches are there, grouped as two sections - Explosions and Vehicles - with each master switch listed first in its section, and the per-type switches have no effect while their master is off. That gating is the design (`DecidePreserve` = master AND per-type), not a fault. The layout is flatter than intended; see "Menu structure" below. Tooltips and wording went uncommented, so those stay unverified |
 | - | current | Linux and dedicated-server targets compile; the mod loads headless on a Windows dedicated server (`[STT] Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`, no error) |
 
 ## What is owed, and who can do it
@@ -19,18 +19,18 @@ Everything below needs someone in the game. I read the logs afterwards, so "done
 me - you do not have to interpret anything. The trace is on by default in this build, so every step below
 leaves `[STT]` evidence I can check.
 
-**The build to play is the one installed now** (2026-12-29 14:31, `FactoryGameSteam-SaveTheTrees-Win64-Shipping.dll`
-160,768 B, SML release 3.12.1). The first line of each session's log tells me whether the right build ran:
+**The build to play is the one installed now** (2026-12-29 15:11, `FactoryGameSteam-SaveTheTrees-Win64-Shipping.dll`
+161,280 B, SML release 3.12.1; the previous one was 160,768 B and differed only by the settings-page wiring).
+The first line of each session's log tells me whether the right build ran:
 `Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`. If the count of settings is 0,
 the wrong build was loaded and nothing else in the session is worth reading.
 
 ### Session A - single player, about 20 minutes
 
-1. **Settings page (round 5, task 6.1 - the one thing never seen).** Load your usual save, open
-   Session Settings, and look for the **Save the Trees** category. Expected: two groups, Explosions and
-   Vehicles, with two master switches and eleven per-cause switches. Tell me what you actually see -
-   including anything wrong with wording, tooltips, or order. Nothing else in this session matters if the
-   controls are not there.
+1. ~~Settings page~~ **done 2026-12-29** - see round 5 in the table, and `#menu-structure` below for what came of it.
+1b. **Re-check the page after the SubOptionTo change (task 6.1 follow-up).** Same place, one minute: does each per-type
+   switch now sit *under* its master instead of beside it? Whatever it looks like is the answer - if it is unchanged or
+   odd, the change comes back out and the flat layout ships.
 2. **Off restores vanilla exactly (task 6.5).** Turn `Preserve flora from explosions` off. Throw a basic
    Nobelisk next to a berry bush: it must die as if the mod were not installed. Turn it back on, throw
    another: the bush must survive. Same pair of shots with a Spore Flower: it must die **both** times -
@@ -41,6 +41,18 @@ the wrong build was loaded and nothing else in the session is worth reading.
 4. **Persistence (task 6.2).** Turn `Preserve flora from explosions` off, save, quit to the main menu,
    reload that save. The switch must still be off, and a Nobelisk must still destroy a bush. Then turn it
    back on, save, reload: on again.
+
+### Getting the client log
+
+The game writes its log into your profile (`…\AppData\Local\FactoryGame\Saved\Logs`), and that directory is
+access-denied to the account I run under - measured, not assumed: `Test-Path` returns *Access is denied*. So for
+the Session A and B steps to leave evidence I can read, launch the game with
+
+    -abslog=C:\Sessions\satisfactory-mod\_scratch\client-abs.log
+
+in its launch options (Steam: Satisfactory → Properties → Launch Options). That is the same argument I used for
+the dedicated server run, and it puts the log somewhere I can open. Without it I still get everything you tell me,
+just not the `[STT]` lines.
 
 ### Session B - dedicated server, about 15 minutes (I start the server; you only join)
 
@@ -54,6 +66,26 @@ the wrong build was loaded and nothing else in the session is worth reading.
 
 A real second player (a friend joining a hosted session) would strengthen 6.3 further - two clients disagreeing
 about nothing - but it is not needed for the above.
+
+## Menu structure
+
+What the game's own headers allow, read on 2026-12-29 after the menu check came out flatter than planned
+(`Source/FactoryGame/Public/Settings/FGUserSetting.h`):
+
+- `FSettingsWidgetLocationDescriptor` has four fields: `CategoryClass`, `SubCategoryClass`, `SubOptionTo`,
+  `MenuPriority`. The doc comment on `SubCategoryClass` says it "represents a more specific category for a setting,
+  **which is shown when expanding the main category class**". So a settings page has exactly two levels of
+  grouping, and the mod already used them: `USaveTheTreesCategoryRoot` ("Save the Trees") as the category, and
+  `USaveTheTreesCategoryExplosions` / `…Vehicles` as the sub-categories. What the player sees is therefore exactly
+  what the API describes - the two sections, with rows inside them ordered by `MenuPriority`, which is why each
+  master (priority 0 in its group) comes first.
+- There is no third level of category. What *is* available is `SubOptionTo`, "a setting that this one is an option
+  of" - a row hanging off another *setting* rather than off a category. That is the relationship this mod actually
+  enforces, so as of 15:05 the eleven per-type rows set `SubOptionTo` to their master's setting object (created
+  earlier in the same loop; the table's order is what guarantees that, and a null pointer falls back to a plain row).
+- Unproven: how the game's Blueprint renders `SubOptionTo` - indent, collapse-until-the-parent-is-on, or nothing.
+  Nothing in the C++ reads it (only the deprecated per-setting fields do, in `FGUserSetting.cpp:39`), so it is
+  answered by one look in the menu, not by reasoning.
 
 ## After these sessions
 

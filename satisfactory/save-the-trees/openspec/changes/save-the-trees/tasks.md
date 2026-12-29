@@ -221,6 +221,28 @@
       160,768 B), with all thirteen keys confirmed present in the installed binary and the old two-setting code gone.
       The spec delta now carries the per-cause requirements. Never yet observed: the game rendering settings it did
       not load from an asset - that is the first thing this round must answer.
+      Status 2026-12-29 15:15, **the page renders, and settings built at runtime from native classes are accepted**:
+      - The user's menu check: the switches are present in two sections - Explosions and Vehicles - with each master
+        listed first inside its section, and the per-type switches do nothing while their master is off. That gating is
+        `DecidePreserve` (master AND per-type) working as designed, and it is the first live confirmation of it. Still
+        not confirmed by observation: the tooltips/descriptions (went uncommented), and the page as seen at save
+        creation rather than in-session.
+      - The layout is one level flatter than planned, and the game's headers say why it has to be: a settings page has
+        exactly two levels - `FSettingsWidgetLocationDescriptor.CategoryClass` then `SubCategoryClass`, the latter
+        documented as "shown when expanding the main category class" (`FGUserSetting.h`). The mod already used both
+        (`USaveTheTreesCategoryRoot` as the category, Explosions/Vehicles as the sub-categories), so two sections is
+        the API behaving normally, and each master comes first because `MenuPriority` starts at 0 in its group. There
+        is no third category level.
+      - The field for "this switch belongs to that switch" is `SubOptionTo` - a setting hanging off another *setting*.
+        The eleven per-type rows now pass their master's object through it, which is the relationship the code
+        enforces. Table order is load-bearing (a master must be created before its rows); a null pointer leaves the row
+        plain, so reordering the table cannot produce a dangling reference. The game's C++ only reads the deprecated
+        per-setting fields (`FGUserSetting.cpp:39`), so how `SubOptionTo` renders is Blueprint and is answered by one
+        look in the menu, not by reasoning. If it does not indent, that one line comes back out and the two-section
+        layout ships as-is: grouped, labelled and unambiguous.
+      - Installed for the client at 15:11 (`FactoryGameSteam-…dll` 161,280 B) from a client-only run of
+        `scripts/package.ps1`, which is explicitly not an uploadable package; the full `-Linux` package is re-run after
+        tasks 7.5 and 7.7 in any case.
 - [ ] 6.2 Verify persistence and defaults: create a save with untouched settings (both protections active),
       turn one off, save, reload, and confirm the value and the behaviour come back as set
 - [ ] 6.3 Verify the enforcement is authoritative: with a guest in a hosted session turning vehicle protection

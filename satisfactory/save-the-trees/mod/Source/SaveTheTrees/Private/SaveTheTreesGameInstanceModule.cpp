@@ -834,13 +834,19 @@ USaveTheTreesGameInstanceModule::USaveTheTreesGameInstanceModule()
 // constructor and PostLoad, so they are left alone.
 void USaveTheTreesGameInstanceModule::RegisterSessionSettings()
 {
-    // Menu order inside a group follows the order of the table, which is why the masters come first in it.
+    // Menu order inside a group follows the order of the table, which is why the masters come first in it. That
+    // order is load-bearing for more than the display: a row hangs itself off its master below, so the master has
+    // to have been created already.
     int32 OrderInExplosions = 0;
     int32 OrderInVehicles = 0;
+    UFGUserSetting* MasterExplosion = nullptr;
+    UFGUserSetting* MasterVehicle = nullptr;
 
     for (const FSaveTheTreesSetting& Row : AllSettings())
     {
         const bool bVehicleGroup = FCString::Strstr(Row.Id, TEXT("SaveTheTrees.Vehicle.")) != nullptr
+            || FCString::Strcmp(Row.Id, SettingId_PreserveFromVehicles) == 0;
+        const bool bIsMaster = FCString::Strcmp(Row.Id, SettingId_PreserveFromExplosions) == 0
             || FCString::Strcmp(Row.Id, SettingId_PreserveFromVehicles) == 0;
 
         // Named after its key, so a setting found in a crash or a dump is traceable to this table.
@@ -872,6 +878,17 @@ void USaveTheTreesGameInstanceModule::RegisterSessionSettings()
             : TSubclassOf<UFGUserSettingCategory>(USaveTheTreesCategoryExplosions::StaticClass());
         Location.MenuPriority = bVehicleGroup ? static_cast<float>(10 * OrderInVehicles++)
                                              : static_cast<float>(10 * OrderInExplosions++);
+        // The per-type switches belong to their master, not to the group in general: SubOptionTo is the game's own
+        // field for a setting that is an option of another setting (FGUserSetting.h: "SubOptionTo"), which is the
+        // relationship the code actually enforces - DecidePreserve answers no unless the master is off. A master
+        // itself has no parent. If a master were ever listed after its rows the pointer is still null and the row
+        // simply appears in the list on its own, so a table edit cannot produce a dangling reference.
+        Location.SubOptionTo = bIsMaster ? nullptr : (bVehicleGroup ? MasterVehicle : MasterExplosion);
+        if (bIsMaster)
+        {
+            if (bVehicleGroup) { MasterVehicle = Setting; }
+            else { MasterExplosion = Setting; }
+        }
         Setting->WidgetsToCreate.Add(Location);
 
         SessionSettings.Add(Setting);

@@ -228,6 +228,21 @@
       a different world
 - [ ] 6.4 Run the same checks against a local dedicated server with the mod installed on the server and verify
       the behaviour is identical to the hosted case and that no code path uses a local player controller
+      Status 2026-12-29 14:36, the headless half passes and the behavioural half still needs a player:
+      - The Steam dedicated server (App ID 1690800) runs from `C:\Steam\steamapps\common\SatisfactoryDedicatedServer`;
+        `install.ps1 -Target WindowsServer` put SML 3.12.1 and SaveTheTrees into its `FactoryGame\Mods`. The target
+        name was read from the server's own files, not assumed: it carries
+        `FactoryServer-FactoryGame-Win64-Shipping.dll` and `FactoryServer-Win64-Shipping.modules`, which is why the
+        mod's `FactoryServer-SaveTheTrees-Win64-Shipping.dll` is the file it wants and a client DLL never would.
+      - Started headless (`FactoryServer.exe -log -unattended -abslog=...`), the log shows `Mounting Mod plugin
+        SaveTheTrees`, the WindowsServer pak mounting, SML printing `SaveTheTrees: 0.1.0` in its list of loaded mods,
+        and our own line: `[STT] Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`.
+        No error, no crash, and the server reached its "startup time elapsed" line. The one player-dependent path
+        handled the headless case by itself: `[STT] inventory: no pawn yet, skipping the dump`.
+      - Still open: the behaviour comparison. With no save and no client the server sits on `DedicatedserverEntry`,
+        so nothing grows, explodes or drives. That needs someone to join from the game, which is 6.3/6.4b territory.
+      - Note on reading these logs: the dedicated server writes ANSI colour escapes *inside* words, so a plain
+        `Select-String` for `Mod plugin` finds nothing while the line is there. Strip the escapes before matching.
 - [ ] 6.5 Verify turning a protection off restores unmodded behaviour exactly (a plain Nobelisk next to a tree
       with explosion protection off) and record the on/off comparison in `docs/testing.md`
 

@@ -308,6 +308,27 @@ the licence was decided the same hour (D12) and the target requirements are reco
       Store client needs a separately named binary. There is no Epic folder in the expected structure, yet our DLL is
       `FactoryGameSteam-SaveTheTrees-Win64-Shipping.dll`. Settle it by downloading a published C++ mod's
       multi-target package from ficsit.app and listing what sits inside its `Windows` folder, not by guessing.
+      Status 2026-12-29 14:21, the server gap is closed and the Epic question with it:
+      - 14:12 - asking UnrealBuildTool for the server target directly (`Build.bat FactoryServer Win64 Shipping
+        -project=... -modules=SaveTheTrees`) exits 0 and produces
+        `Mods\SaveTheTrees\Binaries\Win64\FactoryServer-SaveTheTrees-Win64-Shipping.dll`, 160,768 B, alongside the
+        server's own `FactoryServer-FactoryGame-...dll` and `FactoryServer-Win64-Shipping.modules`. **The mod's code
+        needed no change to compile and link for a dedicated server.** The toolchain also checked out:
+        `ToolchainVersion.txt` reads `v25_clang-18.1.0-rockylinux8`, clang 18 binaries are present, and
+        `LINUX_MULTIARCH_ROOT` is set machine-wide to `C:\Applications\UnrealToolchains\v25_clang-18.1.0-rockylinux8`
+        - a long-lived shell does not inherit it, which is why `package.ps1` now falls back to the registry.
+      - 14:14 - with `-verbose` the failing call makes exactly one UnrealBuildTool request, for the target named by
+        `-target`; the `FactoryServer` target rules are parsed only for cook and stage. Naming a target pins the
+        build to it, so the WindowsServer package was staged from a build that was never asked for.
+      - 14:15 - dropping `-target` and using the mod loader's CI shape (its `-installed` included) makes
+        AutomationTool discover the targets, and that produced the whole release set: `SaveTheTrees.zip`
+        38,661,530 B with `Windows/` carrying **both** `FactoryGameSteam-...` and `FactoryGameEGS-...` client
+        binaries with their `.modules`, and `WindowsServer/` carrying
+        `FactoryServer-SaveTheTrees-Win64-Shipping.dll`. So a public build does ship both store variants, and it
+        happens by itself once you stop pinning one target. `package.ps1` now follows that shape: `-Server` and
+        `-Linux` omit the target name, `-ClientTarget` applies only to a single-target dev run, and the script
+        prints the `Binaries` entries of every package it writes, so an empty target half cannot pass as success.
+      - Not yet done: the LinuxServer half. That run started at 14:21 with `-serverplatform=Win64+Linux`.
 - [x] 7.6 Publish the mod under GPL-3.0 and make that visible where the code lives
       Status 2026-12-29 12:40: done at repository level. `LICENSE` (the GPLv3 text, 35,149 bytes, fetched from
       gnu.org) is at the root of `C:\Source\modding`, and both READMEs now name the licence and say where it

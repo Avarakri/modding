@@ -272,6 +272,38 @@
       - Diagnostic added at 15:34 for the next session: the mod now logs `settings as the mod sees them: N of 13
         differ from their default (…)`, read through the same `ResolveSetting` path the hooks use. Comparing that
         line with the travel URL of the same load separates (i) from (ii) in one test.
+      Status 2026-12-29 15:50, **the control settles the half that mattered: SML's own session setting does not
+      persist either.** The user changed `Force Allow Cheats` in the same save, saved, reloaded, and it came back at
+      its default, exactly like ours. The storage path is shared, so this is upstream behaviour and not our code - a
+      defect we inherit, not one we introduced. Recorded as finding F1 in `design.md`, with the mechanism (the save
+      appears to keep the *creation-time* snapshot; the game's own field is literally named
+      `InitialCustomSessionSettings`, `FGSaveManagerInterface.h:369`) and the three ways forward priced. SML has an
+      open enhancement in exactly that shape (#203, "Session Settings distinction between map URL and subsystem saved
+      settings", open since 2023) and no bug report, so there is no fix to wait for.
+      Still untested and still worth one run: a value chosen **at save creation** - the moment the game snapshots -
+      may well survive, which would turn this from "settings do not persist" into "mid-session changes do not
+      persist". The settings-snapshot line has not been seen in a log yet (nothing copied since 15:14).
+      6.2 stays open until the direction is chosen: either the requirement "stored with the save" is met by our own
+      persistence, or the spec is changed to say what the platform can actually do.
+      Status 2026-12-29 15:55, direction ruled by the user: **accepting it is not allowed** - "The mod must be safe
+      to both add and remove during the middle of a game, so requiring a new game just to persist the settings is not
+      an acceptable fallback." So the spec requirement stands and 6.6/6.7 below are the way to meet it. The spec is
+      **not** weakened.
+
+### 6.6-6.7 persisting the settings ourselves (added 2026-12-29, from finding F1)
+
+- [ ] 6.6 Probe: one `AModSubsystem` that also implements `IFGSaveInterface` (`ShouldSave()` true) with a single
+      test boolean, logging `PreSaveGame`/`PostSaveGame`/`PreLoadGame`/`PostLoadGame`. Purpose is to answer the two
+      unknowns in F1 before the real thing is built: does the save system serialise an actor that SML's
+      `USubsystemActorManager` spawned, and does our `PostLoadGame` land after SML's travel-URL parse (so pushing
+      values into the settings manager from there is not overwritten)? If subsystems turn out not to be saved, the
+      fallback shape is a plain level actor or an Actor Mixin on the PlayerState - a change of outer, not a redesign.
+- [ ] 6.7 Implement the carrier: thirteen `UPROPERTY SaveGame` booleans on that subsystem; `PostLoadGame` pushes them
+      into `USessionSettingsManager`; `SubscribeToAllOptionUpdates` mirrors every change back into them so the next
+      save stores it. The settings page, the replication and the hook decision path stay exactly as they are - the
+      carrier is a shadow copy, not a second source of truth. Test as a task of its own: set a switch, save, reload,
+      confirm the value and the behaviour; then remove the mod, load the same save and confirm it is clean; then add
+      it back mid-game.
 - [ ] 6.3 Verify the enforcement is authoritative: with a guest in a hosted session turning vehicle protection
       off, confirm the host and every other player see vehicles removing flora from that point on and nobody sees
       a different world

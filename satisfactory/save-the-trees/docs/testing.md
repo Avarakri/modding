@@ -12,7 +12,7 @@ have not. Per-round evidence lives in `docs/test-reports/`; this file is the ind
 | 4 | 7 | **User verdict: "Test was completely successful."** Explosions and the tractor vetoed on berry bushes (245 vetoes on one bush, still standing), Spore Flowers still destructible, special Nobelisks and nuclear/cluster/shockwave left vanilla, no errors. `docs/test-reports/round-4-flora-and-vehicles.md` |
 | 5 | 9 | **The settings page renders.** The thirteen switches are there, grouped as two sections - Explosions and Vehicles - with each master first in its list, and the per-type switches have no effect while their master is off. That gating is the design (`DecidePreserve` = master AND per-type), not a fault. The layout is one level flatter than intended; see "Menu structure" below. Tooltips and wording went uncommented, so those stay unverified |
 | 6 | 14:31 | **Client log read for the first time.** Banner in the client confirms the build: `13 session setting(s) registered, 11 hook(s) installed`. The vehicle pair happened: 29,025 causes `preserve=yes by SaveTheTrees.Vehicle.Tractor` and 7,000 `preserve=no by SaveTheTrees.PreserveFloraFromVehicles` (master off). A special Nobelisk was switched on and honoured: 54 `yes by SaveTheTrees.Explosion.Cluster`, plus BasicNobelisk 5, ExplosiveRebar 4. 161 sink lines show `VETOED by explosion` on bushes/mushrooms/flower bushes; collectible plants come through as `protected=yes -> allowed` as designed. Nothing mod-side errored. The log's last write is 15:01, so this session predates the SubOptionTo change |
-| 7 | 15:35 | **Defaults changed at the user's request: all thirteen switches are now on** (design D10 revised). A **persistence defect is open** - setting values do not come back after save and reload. See "Settings do not persist" below; the next session is the one that pins the cause |
+| 7 | 15:35 | **Defaults changed at the user's request: all thirteen switches are now on** (design D10 revised). **Persistence tested and it fails - but not for us alone:** SML's own Force Allow Cheats does not survive a save and reload either, so the storage path is the limitation, not our code. See "Settings do not persist"; the options are priced in `design.md` F1 and the direction is an open decision |
 | - | current | Linux and dedicated-server targets compile; the mod loads headless on a Windows dedicated server (`[STT] Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`, no error) |
 
 ## What is owed, and who can do it
@@ -40,14 +40,13 @@ the count of settings is 0, the wrong build was loaded and nothing else in the s
 4. **Vehicles (tasks 5.2, 6.5).** Turn `Preserve flora from vehicles` off, drive the tractor through a bush:
    removed. Turn it on, drive through another: left alone. Also worth a glance: does the tractor handle
    normally while protected - no change to how it drives or collects?
-5. **Persistence (task 6.2) - this one is a diagnosis now, not a pass/fail.** The report is that settings do not
-   survive a save and reload, so do both halves below and tell me what the switches look like after each reload;
-   the log carries the rest.
-   - **Ours:** turn `Preserve flora from explosions` off, save, quit to the menu, reload. Is it still off?
-   - **The control:** in the same save, open the SML category and turn **Force Allow Cheats** on, save, quit,
-     reload. Is it still on? SML's own session setting travels by exactly the same route as ours, so if it comes
-     back the fault is in what we write; if it does not, the fault is in the route.
-     (Skip it if you would rather not touch cheats - it only turns the next step into one test instead of several.)
+5. ~~Persistence diagnosis~~ **done 2026-12-29** - neither our settings nor SML's own Force Allow Cheats survive a
+   save and reload. See "Settings do not persist" below; the decision about what to do is in `design.md` F1.
+5b. **One more persistence probe, if you are willing (it changes what we write in the mod page).** Instead of
+   changing a switch mid-game, start a **new save** and turn `Preserve flora from vehicles` off on the settings page
+   offered *during creation*, then create the save, save it, quit and reload. Is it still off? The game snapshots a
+   session's settings at creation, so this is the case that might work, and it is the difference between telling
+   players "set it when you create the save" and "re-set it every time you load".
 
 ### Getting the client log
 
@@ -72,7 +71,19 @@ under - measured, `Test-Path` returns *Access is denied* - which is why the copy
 A real second player (a friend joining a hosted session) would strengthen 6.3 further - two clients disagreeing
 about nothing - but it is not needed for the above.
 
-## Settings do not persist (open defect, found 2026-12-29)
+## Settings do not persist (found 2026-12-29; the control shows it is not our bug)
+
+**The control was run and it came back negative for SML too:** the user turned SML's own **Force Allow Cheats** on,
+saved, quit and reloaded, and it came back at its default - the same as our switches. Both go through the same
+storage path, so nothing in this mod's code is at fault. What the game appears to keep is the **creation-time**
+snapshot of a session's settings (its own save field is named `InitialCustomSessionSettings`,
+`FGSaveManagerInterface.h:369`), and mid-session changes to it are not written back. SML has an open enhancement
+request in exactly that shape (#203) and no bug report, so there is nothing to update our way out of this.
+
+The one experiment that would narrow it further is a value chosen **at save creation** rather than mid-session, and
+the settings-snapshot line in the 15:35 build has not appeared in a copied log yet. The three ways forward -
+document it, persist the values ourselves, or move the switches to the game's Advanced Game Settings - are priced in
+`design.md` as finding F1; which one to take is the user's call.
 
 In-session behaviour is fine: the 14:52 log answers 7,000 causes with `preserve=no by
 SaveTheTrees.PreserveFloraFromVehicles` after the master was turned off. What fails is that the value is not there

@@ -520,3 +520,130 @@ Consequences for the tooling, in order of dependency:
    is the check that nothing on a server path assumes a local player controller or a client-side settings widget.
 4. Task 7.5 (trace off by default) must be done before a public build: the logging that was right while the behaviour
    was being established would bury a stranger's log file.
+
+---
+
+## Finding F1 (2026-12-29 15:50): session settings do not survive a save and reload - and not only ours
+
+**DECISION OPEN.** The finding is settled; which way to go is the user's call, and the options with their costs are
+written out below so it can be made without re-deriving any of this.
+
+What was observed, in this install (Satisfactory CL 588266, SML 3.12.1), by the user's own control test:
+
+- Changing one of our switches mid-session works, saving, quitting and reloading the save does **not** restore it.
+- Changing **SML's own `Force Allow Cheats`** in the same save behaves the same way - it too comes back at its
+  default. That control is the important half: the storage path is shared, so this is not our code failing.
+
+How the values are meant to travel, read from SML's source and matched against the game's headers and the logs:
+
+- `USessionSettingsManager` serialises its settings into a **`SessionSettings=` option on the map travel URL** and
+  reads them back at game-mode init from `GameModeBase->OptionsString` (`SessionSettingsManager.cpp:88`); a change
+  rewrites that option on the running game mode (line 141). The modding docs agree: "Session Settings are currently
+  stored in the Map Travel URL".
+- The game's own save-side field is called `InitialCustomSessionSettings` (`FGSaveManagerInterface.h:369`, inside
+  `FCreateNewGameParameters`: "Custom session settings (session metadata) that should be set **immediately on session
+  creation**"), and `UFGSessionInformationModel` has `GetInitialSessionSettingsFromSaveHeader`. The word *initial*,
+  plus the fact that a load replays a `SessionSettings=` option whose SML value is the default, points at:
+  the creation-time snapshot is what the save keeps, and mid-session writes to the running game mode's options are
+  never put back into it.
+- The SML repository has an open enhancement in exactly that shape - "Session Settings distinction between map URL
+  and subsystem saved settings" (#203, open since 2023) - and no issue reporting a regression, so this is upstream
+  behaviour, not a broken build on our side.
+
+What has **not** been tested, and would change the answer: whether a value chosen **at save creation** (the mod
+settings page is offered there too) does survive, since creation is exactly the moment the game snapshots. That is
+the one experiment that separates "session settings never persist" from "only mid-session changes do not".
+
+The options, priced:
+
+1. **Accept it and document it.** Zero code. Made much softer by the defaults change in D10-revision: every switch
+   is on, so a reloaded save comes back to *maximum* protection, which is a safe and predictable reset rather than
+   a silently weaker world. Cost: the mod page has to say plainly that the switches are per-session, and a player
+   who wants a per-save configuration has to set it at creation and hope, or re-apply it after each load.
+2. **Persist them ourselves.** Keep the session-settings UI as the control surface and store the thirteen values so
+   a reload restores them. Cost: this is the part of the game we cannot read - every `Source/FactoryGame/Private`
+   body in the sparse clone is a generated stub, so the save-session API (`UFGSaveSession`, `SetModMetadata` which
+   SML already owns, the session-attribute update path) has no signature to work from. Real new code, real risk of
+   fighting the save system, and it needs its own round of testing. Spec says per-save, so this is the option the
+   spec currently asks for.
+3. **Move the switches to the game's Advanced Game Settings** (the Creative/Game Mode panel), which the docs say a
+   mod may register by setting `ManagerTypeAvailability = FGAdvancedGameSettings`. The game demonstrably does carry
+   `advancedGameSettings=` through a save and reload. Cost: our controls would sit in a vanilla panel that is
+   gated on the save having advanced game settings enabled, not in the mod's own page - worse discoverability for a
+   mod, and some settings there require a session or game restart to apply.
+
+Not on the list: mod config (SML's per-installation config). It persists, but per *installation* rather than per
+save, and it is not replicated, both of which contradict the spec requirement that the protection is one value for
+the whole session and belongs to the save.
+
+### The constraint the user added, and the route it points at (2026-12-29 15:55)
+
+Asked to choose, they ruled out accepting it: **"The mod must be safe to both add and remove during the middle of a
+game, so requiring a new game just to persist the settings is not an acceptable fallback."** So option 1 is out, and
+option 3 is weak for a separate reason - see the last section here. That leaves option 2, and it turns out the game's
+own save system has exactly the hook needed.
+
+Supporting evidence for the subsystem half (*Mod Loader > Mod Subsystems*): subsystems are the documented home for
+exactly this - "Subsystems allow you to implement custom game state information, for example, that you want to have
+saved to the save file". They are spawned by SML early in the world's Construction phase, before BeginPlay, which is
+the position native subsystems occupy and so the position the save system expects to find them in when it applies
+stored properties. SML's `USubsystemActorManager` header shows it resolves subsystem instances by name
+(`FindSubsystemActorByName`), which is how a saved object is matched to the instance spawned for the world instead of
+duplicated alongside it. A subsystem registered that way defaults to the `SpawnOnServer` policy, which is the right
+side for us: only the server decides protection, and SML already replicates the setting values to clients.
+
+**How the game saves modded things** (modding docs, *Satisfactory > Game Systems > SaveGame*, cross-checked against
+`FGSaveInterface.h`, whose class comment is "If you want your actor to be saved, implement this!"):
+
+- Every `AActor` or `UActorComponent` in the world is a serialisation candidate; CSS filters with
+  `IFGSaveInterface`, and an actor is written when its `ShouldSave()` returns true.
+- What gets written is its `UPROPERTY` members carrying the `SaveGame` flag; `PreSaveGame`/`PostSaveGame` and
+  `PreLoadGame`/`PostLoadGame` are called around that, which is where an object moves data between its saved fields
+  and whatever runtime state it actually uses.
+- Modded content lands under `Game/<mod_reference>/` in the save file, which is also why removing a mod is a
+  supported operation: the loader meets classes it no longer has and skips them.
+
+**The design that follows (a save carrier, not a second source of truth):**
+
+1. Register one SML **mod subsystem** (`AModSubsystem`, which SML creates for the world and which is an actor in the
+   level) whose class also implements `IFGSaveInterface`, whose `ShouldSave()` returns true, and which holds thirteen
+   `UPROPERTY SaveGame` booleans. Registration itself needs no cooked asset: `UGameWorldModule` carries a
+   `ModSubsystems` array ("Mod subsystem actors to be registered automatically during construction phase",
+   `SML/Source/SML/Public/Module/GameWorldModule.h`), and a root world module's CDO can fill it at runtime exactly
+   the way the settings list is filled today (D11). Construction phase is the phase the save system expects, which is
+   what makes the timing work rather than being fought.
+2. **Read path:** in `PostLoadGame`, push those booleans into `USessionSettingsManager`
+   (`ForceSetOptionValue`/`PushSettingToSessionSettings`) - the path SML already replicates to every client.
+3. **Write path:** subscribe with `SubscribeToAllOptionUpdates` and mirror any change into the subsystem's own
+   properties, so the next save stores it.
+4. The settings page, the replication and the hook decision path do not change. The subsystem is a shadow copy whose
+   only jobs are "be present in the save" and "on load, tell the settings manager what the save said".
+
+Why that is add/remove safe, which is the requirement: with the mod absent nothing is registered and the game behaves
+as unmodded; added mid-game, the subsystem appears and the settings appear at their defaults, and the first save
+writes the carrier; removed again, the carrier's objects are unknown to the loader and are skipped, which is the
+ordinary modded-save case.
+
+What is genuinely unknown, and is why this needs a probe rather than a plan:
+
+- Whether the save system serialises an actor that SML's `USubsystemActorManager` spawned, or treats subsystems as
+  world-managed and skips them. The docs say any actor in the world with `ShouldSave()` true is a candidate, which
+  suggests it works; it has to be measured. If subsystems are skipped, the fallback shape is a plain actor spawned
+  into the level, or an Actor Mixin on the PlayerState (the docs' recommendation for per-player data) - a change of
+  outer, not a redesign.
+- Ordering on load: SML parses its values from the travel URL at game-mode init, and `PostLoadGame` happens during
+  world load. If ours ran first, SML's parse would overwrite it. Mitigation: apply the pushed values on a one-shot
+  timer after load and log both sides - the `settings as the mod sees them` line added at 15:35 is the probe for
+  this, since it prints what the manager holds fifteen seconds in.
+- Cost honestly stated: one new actor class (roughly 100-150 lines), its registration, a subscription, and its own
+  round of testing - save, reload, verify; remove the mod, load, verify nothing complains; add it back.
+
+### Why not the game's own Advanced Game Settings
+
+The AGS system does persist - a load travel URL carries `advancedGameSettings=…`, and `FGDSQueryTypes.h:67` notes its
+version is updated when AGS change "including save reloads" - and the Session Settings docs say a mod may put its
+options there by setting `ManagerTypeAvailability = FGAdvancedGameSettings`. But `FLoadSaveFileParameters` carries
+`bEnableAdvancedGameSettings`: AGS are a mode a save has to be in. Our protection switches would then exist only on
+saves where the player has turned on the game's creative-mode/advanced-settings system, which is the wrong shape for
+a small world-behaviour mod - it moves our controls into a vanilla panel and makes them conditional on an unrelated
+option.

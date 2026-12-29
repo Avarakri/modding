@@ -16,6 +16,7 @@ have not. Per-round evidence lives in `docs/test-reports/`; this file is the ind
 | 8 | 16:11 binary, no session | The save carrier was built and installed (187,904 B): the thirteen values stored in the save file by an actor implementing the game's own save interface, fed back into the session settings on load |
 | 9 | 16:13, **187,904 B** | **Settings now persist across save and reload - the defect from round 7 is closed.** Change Tractor off, save, quit, reload: the log shows the carrier `loaded with 13 stored setting(s) from the save file`, `restored SaveTheTrees.Vehicle.Tractor = off (the session had on)`, and fifteen seconds later the independent snapshot reads `1 of 13 differ from their default (SaveTheTrees.Vehicle.Tractor=off )`. A second save re-captured it. The two design unknowns are both resolved positively: the game does serialise a subsystem SML spawned, and the restore lands after SML's travel-URL read. Nothing in the save path complained. Not yet run: remove-the-mod and add-it-back (tasks 6.8/6.9), and Session A's other checks. See "The save carrier" |
 | 10 | 16:27-16:33, mod **removed** from the game | **Removing the mod mid-game is clean.** ModTest3, which carries thirteen values, loaded and played with the mod gone; the game skipped our actor as a `deleted class` and reported `NO LOAD ERRORS FOUND`, and the session contains no `LogSaveTheTrees` line at all. The save's thirteen stale settings keys parsed without complaint. Saved as ModTest4, which therefore has no carrier - that is the save for the add-back half. See "Round 10" |
+| 11 | 16:36-16:43, mod **added back** | **The add/remove promise is proven in both directions.** A save written while unmodded (ModTest4) loaded with the mod re-installed: `holding 0 value(s)`, settings at the documented all-on defaults (`0 of 13 differ`), protection live (nine explosion vetoes), and its first save wrote a carrier. ModTest3, which kept round 9's values through the removal, gave them back once the mod was reinstalled: `restored SaveTheTrees.Vehicle.Tractor = off`, agreed with by the independent snapshot. No load-error summary in the log at all. See "Round 11" |
 | - | current | Linux and dedicated-server targets compile; the mod loads headless on a Windows dedicated server (`[STT] Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`, no error) |
 
 ## What is owed, and who can do it
@@ -32,10 +33,12 @@ the count of settings is 0, the wrong build was loaded and nothing else in the s
 ### Session A - single player, about 20 minutes
 
 1. ~~Settings page~~ **done 2026-12-29** - see round 5 in the table, and "Menu structure" below for what came of it.
-2. **Re-check the page after the SubOptionTo change (task 6.1 follow-up).** Same place, one minute: does each
-   per-type switch now sit *under* its master instead of beside it? Whatever it looks like is the answer - if it is
-   unchanged or odd, the change comes back out and the flat layout ships. Worth checking at the same moment: on a
-   fresh save all thirteen boxes should now be ticked, Cluster, Gas, Nuclear and Shockwave included.
+2. **Re-check the page after the SubOptionTo change (task 6.1 follow-up).** One minute, and it is now the only part
+   of this that nobody but you can answer: does each per-type switch sit *under* its master rather than beside it?
+   Whatever it looks like is the answer - if it is unchanged or odd, the change comes back out and the flat layout
+   ships. ~~and are all thirteen ticked on a fresh save~~ **the values are confirmed** - round 11's load of an
+   untouched save logged `0 of 13 differ from their default`, which is the all-on default working. Only the layout is
+   unknown.
 3. **Off restores vanilla exactly (task 6.5).** Turn `Preserve flora from explosions` off. Throw a basic
    Nobelisk next to a berry bush: it must die as if the mod were not installed. Turn it back on, throw
    another: the bush must survive. Same pair of shots with a Spore Flower: it must die **both** times -
@@ -180,14 +183,51 @@ longer has, it is skipped, and the load is reported as having no errors. Three m
 A save was written at 16:33:15 - the `New/Old Root size mismatch!` line that accompanies every save on this install.
 The log never prints a save file name, so "named ModTest4" is the user's report rather than something read here.
 
-**Half 2, adding it back: armed from 16:36.** The mod is installed again - `Mods` holds `SaveTheTrees` and `SML`,
-`Mods-disabled` is empty. Saving *as* ModTest4 instead of overwriting ModTest3 left two useful saves:
+**Half 2, adding it back: verified at 16:43, in round 11 below.** The mod was put back at 16:36 by moving the folder
+back to its original path. Saving *as* ModTest4 rather than overwriting ModTest3 had left two useful saves:
 
 - **ModTest4** was written while unmodded, so the carrier is not in it. Loading it should log `alive in world
   Persistent_Level, holding 0 value(s) from the save file so far` with no restore, and the settings should be at
   their documented all-on defaults. That is task 6.9, and `holding 0` is the correct outcome, not a fault.
 - **ModTest3** still carries the thirteen values from round 9, so loading it should restore `Tractor=off` again - the
   remove-then-add-back case: values set before the mod was removed come back once it is installed again.
+
+## Round 11 - the mod is added back (task 6.8 half 2, and 6.9), verified 16:43
+
+The mod was back in `Mods` from 16:36, and this session loaded both saves the removal round had left: **ModTest4**,
+written while unmodded so it has no carrier, then **ModTest3**, which still carries round 9's thirteen values. The
+user's verdict: "Confirmed success across the board." From that log (`game-logs/FactoryGame_.log`, 16:43:25):
+
+```
+16:41:42  [STT] Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed   <- right build
+16:42:01  [STT] save carrier: alive in world Persistent_Level, holding 0 value(s) from the save file so far
+16:42:17  [STT] settings as the mod sees them: 0 of 13 differ from their default (none)
+16:42:24  [STT] sink RemoveFoliageInstances(...) -> VETOED by explosion  type=SM_PineTree_01_FoliageType  (9 such lines)
+16:42:50  [STT] save carrier: wrote 13 setting(s) into the save, 0 of them different from their default
+16:43:02  [STT] save carrier: the save system is loading this actor
+16:43:02  [STT] save carrier: loaded with 13 stored setting(s) from the save file
+16:43:03  [STT] save carrier: alive in world Persistent_Level, holding 13 value(s) from the save file so far
+16:43:07  [STT] save carrier: restored SaveTheTrees.Vehicle.Tractor = off (the session had on)
+16:43:07  [STT] save carrier: restore finished, 1 value(s) applied, 12 already matched
+16:43:20  [STT] settings as the mod sees them: 1 of 13 differ from their default (SaveTheTrees.Vehicle.Tractor=off )
+```
+
+That closes both halves of the add/remove requirement:
+
+- **Added mid-game (6.9).** A save with no carrier loaded cleanly, the settings came up at the documented all-on
+  defaults (`0 of 13 differ`), protection was immediately live (nine explosion vetoes), and the first save wrote a
+  carrier (`wrote 13 setting(s) into the save`). `holding 0 value(s)` is the correct outcome here, and it is now the
+  observed one.
+- **Removed and added back (6.8 half 2).** ModTest3 still carried the values set before the mod was removed, so they
+  came back once it was installed again, and the mod acted on them (`restored … Tractor = off`, agreed with by the
+  independent snapshot thirteen seconds later).
+- **No new complaints.** The log contains no load-error summary at all - the string `ERRORS` does not appear once - so
+  nothing in that save was left unresolved after the mod returned.
+
+What this session did **not** cover, so it stays owed: no setting was changed in it (the ModTest4 save wrote
+`0 of them different from their default`, and there are no `preserve=no` decision lines), so Session A's off-restores-
+vanilla pairs - explosion off/on, vehicle off/on - and the look of the settings page after the `SubOptionTo` change are
+still unverified.
 
 ## The save carrier (round 9: it works)
 

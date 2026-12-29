@@ -621,10 +621,11 @@ side for us: only the server decides protection, and SML already replicates the 
 4. The settings page, the replication and the hook decision path do not change. The subsystem is a shadow copy whose
    only jobs are "be present in the save" and "on load, tell the settings manager what the save said".
 
-Why that is add/remove safe, which is the requirement: with the mod absent nothing is registered and the game behaves
-as unmodded; added mid-game, the subsystem appears and the settings appear at their defaults, and the first save
-writes the carrier; removed again, the carrier's objects are unknown to the loader and are skipped, which is the
-ordinary modded-save case.
+Why that is add/remove safe, which is the requirement - **and both directions have now been run in the game (rounds 10
+and 11 in testing.md), so this rests on observation rather than reasoning.** With the mod absent nothing is registered,
+the game behaves unmodded, and the save's carrier object is reported as a `deleted class` and skipped with no load
+errors; added to a save that never had it, the subsystem appears empty, the settings are at their documented defaults
+and the first save writes the carrier; removed and reinstalled, the values that save still carries come back.
 
 What was unknown, and what the 16:13 build measured (client log copied 16:17, `game-logs/FactoryGame_.log`)
 -------------------------------------------------------------------------------
@@ -664,8 +665,12 @@ to each save are the game's own and pre-date this feature - they appear on every
 The load-error summary lists only the pre-existing unknown locker object and one unknown level, unchanged from earlier
 rounds.
 
-Still to measure, and it is the requirement this was built for: remove the mod mid-game and load the same save, then
-add it back. That is the add/remove case, and it has never been run.
+The add/remove case that this exists for was measured next, in the same hour: rounds 10 and 11 of `docs/testing.md`.
+A save carrying thirteen values loaded with the mod gone, was reported by the game as holding an object of a
+`deleted class`, was skipped, and the load finished with `NO LOAD ERRORS FOUND`; a save written while unmodded loaded
+with the mod reinstalled and came up at the defaults (`holding 0 value(s)`, snapshot `0 of 13 differ`), and its next
+save wrote the carrier; and the first save's values came back once the mod was reinstalled. Nothing had to be changed
+for any of it.
 
 ### Why not the game's own Advanced Game Settings
 

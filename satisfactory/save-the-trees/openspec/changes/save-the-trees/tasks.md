@@ -356,9 +356,22 @@
       the thirteen stale settings keys in the load URL parsed without complaint - the "stale keys" risk in D2 is
       therefore measured and harmless. The save was written as ModTest4, which has no carrier in it and is the save
       6.9 runs on; ModTest3 still carries the values, so it covers remove-then-add-back.
-- [ ] 6.9 Add the mod mid-game to a save that has never had it: the carrier appears empty, the defaults apply
+      **Add-back verified 2026-12-29 16:43** (testing.md round 11): the mod went back to `Mods` at 16:36 and
+      ModTest3 loaded with it again, giving `loaded with 13 stored setting(s) from the save file` and then
+      `restored SaveTheTrees.Vehicle.Tractor = off (the session had on)` / `restore finished, 1 value(s) applied,
+      12 already matched`, with the fifteen-second snapshot agreeing. So the case is the second one of the two this
+      task asks about: **the values the player set before removing the mod come back when it is reinstalled**, because
+      the carrier is still in that save - nothing the player cannot see or reach. And the log contains no load-error
+      summary at all once the mod is back.
+- [x] 6.9 Add the mod mid-game to a save that has never had it: the carrier appears empty, the defaults apply
       immediately, and the first save writes it. Same log lines, and the `holding 0 value(s) from the save file so
       far` line is expected here - it is what the first load of this round's test save showed, and it was correct.
+      **Verified 2026-12-29 16:43** on ModTest4, the save written while the mod was out: `alive in world
+      Persistent_Level, holding 0 value(s) from the save file so far`, no restore attempted, and the settings snapshot
+      at fifteen seconds reading `0 of 13 differ from their default (none)` - the documented all-on defaults, applied
+      immediately, with nine explosion vetoes in the same session showing protection live. The save that followed
+      wrote the carrier: `wrote 13 setting(s) into the save, 0 of them different from their default`. Both spec
+      scenarios for add/remove mid-game (remove, add, remove-then-re-add) are now measured.
 - [ ] 6.3 Verify the enforcement is authoritative: with a guest in a hosted session turning vehicle protection
       off, confirm the host and every other player see vehicles removing flora from that point on and nobody sees
       a different world

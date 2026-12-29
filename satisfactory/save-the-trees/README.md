@@ -63,7 +63,7 @@ session-settings page, offered both when a save is created and from the pause me
 immediately rather than needing a restart. A cause is protected only when its master switch **and** its own
 switch are on.
 
-**A changed setting belongs to the save.** Set one off, save, quit and reload: it is still off when the save loads,
+**A changed setting belongs to the save, and a save survives the mod being added or removed.** Set one off, save, quit and reload: it is still off when the save loads,
 and the mod acts on it. That is not how the game treats session settings normally — they ride the map travel URL and
 a save only replays the values from when the session was created, which is why SML's own settings do not survive a
 reload either — so the mod carries its own copy of the thirteen values in the save file and feeds them back on load.
@@ -125,10 +125,16 @@ gotchas; the header of that file says which parts have since been superseded.
 Working and verified across the live test rounds recorded in `docs/testing.md`: explosions and vehicles leave flora standing, spore flowers and
 gas pillars still break, the chainsaw and hand-harvesting still work, progression rocks are unaffected, the settings
 page renders the thirteen switches from code with no content assets, and changed settings come back with the save.
-Every claim in `docs/testing.md` names the round and the log line that supports it. **Removing the mod from a save
-that had it is verified clean**: the game reports the mod's saved objects as a class it no longer has, skips them, and
-finds no load errors. Still pre-release: adding the mod back has not been exercised yet, and the `[STT]` trace is
-still on by default.
+Every claim in `docs/testing.md` names the round and the log line that supports it.
+
+**The mod can be added to or removed from a save in progress**, and both directions have been run. With the mod out,
+a save that had it loads and plays: the game reports the mod's saved objects as a class it no longer has, skips them,
+and finds no load errors. Reinstalled, the same save comes back exactly as it was left — the settings it carried are
+restored and acted on. A save that never had the mod gets the documented defaults immediately, and its next save keeps
+them.
+
+Still pre-release: a few behaviour pairs (turning a protection off and confirming the unmodded result) and a
+multiplayer/dedicated-server check are outstanding, and the `[STT]` trace is still on by default.
 
 ## What publishing still needs
 

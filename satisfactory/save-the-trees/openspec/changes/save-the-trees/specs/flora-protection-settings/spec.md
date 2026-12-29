@@ -90,6 +90,27 @@ Chosen option values SHALL be saved with the game save and reused when that save
 - **WHEN** the pioneer saves a game in which vehicle protection was turned off, quits and reloads it
 - **THEN** vehicle protection is still off in the reloaded session
 
+### Requirement: The mod can be added to or removed from a save in progress
+Installing or uninstalling the mod SHALL NOT make an existing save unusable, and neither action SHALL leave
+the world in a half-protected state: while the mod is absent the game behaves as unmodded, and while it is
+present the protection follows its documented defaults unless the save carries other values.
+
+#### Scenario: A save is loaded without the mod
+- **WHEN** the pioneer removes the mod and loads a save that was last played with it installed
+- **THEN** the save loads and plays, the game behaves as unmodded, and nothing about the mod is reported as
+  an error beyond what the game itself says about content it no longer has
+
+#### Scenario: The mod is added to a save that never had it
+- **WHEN** the pioneer installs the mod and loads a save created without it
+- **THEN** the settings page shows the mod's options at their defaults, every cause the mod covers is
+  protected from that moment, and the next save remembers those values
+
+#### Scenario: The mod is removed and added back
+- **WHEN** the pioneer plays a save with the mod, removes it and plays on, then installs it again and loads
+  that save
+- **THEN** the save still loads, and the settings come up at the mod's defaults rather than values the
+  player cannot see or reach
+
 ### Requirement: Turning a protection off restores the unmodded behaviour
 With a protection switch turned off, the matching source SHALL behave exactly as it does in the
 unmodded game, with no partial effect left behind.

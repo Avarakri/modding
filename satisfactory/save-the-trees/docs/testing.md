@@ -13,7 +13,8 @@ have not. Per-round evidence lives in `docs/test-reports/`; this file is the ind
 | 5 | 9 | **The settings page renders.** The thirteen switches are there, grouped as two sections - Explosions and Vehicles - with each master first in its list, and the per-type switches have no effect while their master is off. That gating is the design (`DecidePreserve` = master AND per-type), not a fault. The layout is one level flatter than intended; see "Menu structure" below. Tooltips and wording went uncommented, so those stay unverified |
 | 6 | 14:31 | **Client log read for the first time.** Banner in the client confirms the build: `13 session setting(s) registered, 11 hook(s) installed`. The vehicle pair happened: 29,025 causes `preserve=yes by SaveTheTrees.Vehicle.Tractor` and 7,000 `preserve=no by SaveTheTrees.PreserveFloraFromVehicles` (master off). A special Nobelisk was switched on and honoured: 54 `yes by SaveTheTrees.Explosion.Cluster`, plus BasicNobelisk 5, ExplosiveRebar 4. 161 sink lines show `VETOED by explosion` on bushes/mushrooms/flower bushes; collectible plants come through as `protected=yes -> allowed` as designed. Nothing mod-side errored. The log's last write is 15:01, so this session predates the SubOptionTo change |
 | 7 | 15:35 | **Defaults changed at the user's request: all thirteen switches are now on** (design D10 revised). **Persistence tested and it fails - but not for us alone:** SML's own Force Allow Cheats does not survive a save and reload either, so the storage path is the limitation, not our code. See "Settings do not persist"; the options are priced in `design.md` F1 and the direction is an open decision |
-| 8 | 16:11 binary, **no session yet** | **The save carrier is built and installed** (187,904 B): the thirteen values are stored in the save file by an actor that implements the game's own save interface, and fed back into the session settings on load. Not built for anything else - Session A's other checks are still owed. See "The save carrier" |
+| 8 | 16:11 binary, no session | The save carrier was built and installed (187,904 B): the thirteen values stored in the save file by an actor implementing the game's own save interface, fed back into the session settings on load |
+| 9 | 16:13, **187,904 B** | **Settings now persist across save and reload - the defect from round 7 is closed.** Change Tractor off, save, quit, reload: the log shows the carrier `loaded with 13 stored setting(s) from the save file`, `restored SaveTheTrees.Vehicle.Tractor = off (the session had on)`, and fifteen seconds later the independent snapshot reads `1 of 13 differ from their default (SaveTheTrees.Vehicle.Tractor=off )`. A second save re-captured it. The two design unknowns are both resolved positively: the game does serialise a subsystem SML spawned, and the restore lands after SML's travel-URL read. Nothing in the save path complained. Not yet run: remove-the-mod and add-it-back (tasks 6.8/6.9), and Session A's other checks. See "The save carrier" |
 | - | current | Linux and dedicated-server targets compile; the mod loads headless on a Windows dedicated server (`[STT] Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`, no error) |
 
 ## What is owed, and who can do it
@@ -22,8 +23,8 @@ Everything below needs someone in the game. I read the logs afterwards, so "done
 me - you do not have to interpret anything. The trace is on by default in this build, so every step below
 leaves `[STT]` evidence I can check.
 
-**The build to play is the one installed now** (2026-12-29 15:35, `FactoryGameSteam-SaveTheTrees-Win64-Shipping.dll`
-161,792 B, SML release 3.12.1; the earlier ones were 160,768-161,280 B). The first line of each session's log tells
+**The build to play is the one installed now** (2026-12-29 16:13, `FactoryGameSteam-SaveTheTrees-Win64-Shipping.dll`
+**187,904 B**, SML release 3.12.1; the earlier ones were 160,768-161,792 B). The first line of each session's log tells
 me whether the right build ran: `Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`. If
 the count of settings is 0, the wrong build was loaded and nothing else in the session is worth reading.
 
@@ -41,13 +42,12 @@ the count of settings is 0, the wrong build was loaded and nothing else in the s
 4. **Vehicles (tasks 5.2, 6.5).** Turn `Preserve flora from vehicles` off, drive the tractor through a bush:
    removed. Turn it on, drive through another: left alone. Also worth a glance: does the tractor handle
    normally while protected - no change to how it drives or collects?
-5. ~~Persistence diagnosis~~ **done 2026-12-29** - neither our settings nor SML's own Force Allow Cheats survive a
-   save and reload. See "Settings do not persist" below; the decision about what to do is in `design.md` F1.
-5b. **One more persistence probe, if you are willing (it changes what we write in the mod page).** Instead of
-   changing a switch mid-game, start a **new save** and turn `Preserve flora from vehicles` off on the settings page
-   offered *during creation*, then create the save, save it, quit and reload. Is it still off? The game snapshots a
-   session's settings at creation, so this is the case that might work, and it is the difference between telling
-   players "set it when you create the save" and "re-set it every time you load".
+5. ~~Persistence~~ **closed 2026-12-29 16:17 (round 9).** It was diagnosed first - neither our settings nor SML's own
+   Force Allow Cheats survive a save and reload, which is why the mechanism is written up under "Settings do not
+   persist" - and then fixed with the save carrier, so a switch changed mid-session now comes back with the save.
+   See "The save carrier".
+5b. ~~Whether a value set during save *creation* persists~~ **not needed.** With the carrier, what a save remembers
+   no longer depends on when the value was set.
 
 ### Getting the client log
 
@@ -72,7 +72,13 @@ under - measured, `Test-Path` returns *Access is denied* - which is why the copy
 A real second player (a friend joining a hosted session) would strengthen 6.3 further - two clients disagreeing
 about nothing - but it is not needed for the above.
 
-## Settings do not persist (found 2026-12-29; the control shows it is not our bug)
+## Settings do not persist (**closed 16:17 by the save carrier, round 9**; kept because the mechanism is the reason
+the carrier exists)
+
+Round 9 closed this: a switch changed mid-session now survives a save and a reload, and the mod acts on the restored
+value. The diagnosis below is what led to the fix, and the mechanism in it was confirmed directly in the 16:17 log -
+the load travel URL still carries the creation-time snapshot, which is why the values have to be carried outside that
+channel.
 
 **The control was run and it came back negative for SML too:** the user turned SML's own **Force Allow Cheats** on,
 saved, quit and reloaded, and it came back at its default - the same as our switches. Both go through the same
@@ -142,6 +148,22 @@ repeating the same answer. It costs nothing once 7.5 turns tracing off, but trac
 turn on when reporting a problem, so 7.5 should also make that line say something once per change rather than once
 per tick (the per-occurrence decision lines - `sink …`, `radial damage …`, `plant destroy …` - are few and are the
 useful ones; they stay as they are).
+
+## The save carrier (round 9: it works)
+
+What round 9 proved, in the order the log showed it: registration of the subsystem class; `PreLoadGame` and
+`PostLoadGame` on it, so the save system reaches an actor SML spawned for the world; the new instance's `BeginPlay`
+reporting `holding 13 value(s)`; the push at +2 s naming the one changed value; the fifteen-second snapshot agreeing
+with it thirteen seconds later; and a second save capturing the same value again. The travel URL for that load still
+carried the creation-time snapshot (`SaveTheTrees.Vehicle.Tractor=AgAAAAQAAAABAAAA` = true, and
+`SML.ForceAllowCheats=AgAAAAQAAAAAAAAA` = false), which is the F1 mechanism seen directly rather than inferred.
+
+Two things that are **not** faults: `LogSave: Warning: New/Old Root size mismatch!` beside every save is the game's
+own and appears in the 28 December logs, before the carrier existed; and `holding 0 value(s) from the save file so
+far` on a save made before the mod existed is the expected add-mid-game case (task 6.9).
+
+What is still owed on the carrier is the half that motivated it - removing the mod from a save that carries values,
+and adding it back (tasks 6.8/6.9).
 
 ## The save carrier (what the 16:11 build is for)
 

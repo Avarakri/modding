@@ -248,7 +248,7 @@
       - Installed for the client at 15:11 (`FactoryGameSteam-…dll` 161,280 B) from a client-only run of
         `scripts/package.ps1`, which is explicitly not an uploadable package; the full `-Linux` package is re-run after
         tasks 7.5 and 7.7 in any case.
-- [ ] 6.2 Verify persistence and defaults: create a save with untouched settings (both protections active),
+- [x] 6.2 Verify persistence and defaults: create a save with untouched settings (both protections active),
       turn one off, save, reload, and confirm the value and the behaviour come back as set
       Status 2026-12-29 15:35, **FAILS - the user's test: chosen values do not come back after save and reload.**
       The spec already requires it (flora-protection-settings, "Settings are stored with the save"), so this is a
@@ -262,7 +262,10 @@
         currently stored in the Map Travel URL".
       - Measured on this machine: every travel URL in every log here carries a `SessionSettings=` option, and it
         contains **only `SML.ForceAllowCheats=…`** - no `SaveTheTrees.*` key, in any session, including the one
-        where our own settings were being read and honoured thousands of times. Loads of an existing save do carry
+        where our own settings were being read and honoured thousands of times. (That half was specific to those
+        sessions: a save created once the settings existed replays all thirteen keys - the 16:17 log's load URL shows
+        them, with the creation-time values. Which keys appear depends on `GetPendingAppliedValue()` being non-empty
+        when SML serialises, which is what the bullet above is about.) Loads of an existing save do carry
         the option (`…?loadgame=ModTest_CALCULATOR?…SessionSettings=SML.ForceAllowCheats=…`), so the game does
         replay an options string on load; the question is whether our values were ever in it.
       - Two possible faults, not yet separated: (i) our settings' values never get serialised into the string, e.g.
@@ -289,10 +292,17 @@
       to both add and remove during the middle of a game, so requiring a new game just to persist the settings is not
       an acceptable fallback." So the spec requirement stands and 6.6/6.7 below are the way to meet it. The spec is
       **not** weakened.
+      **Closed 2026-12-29 16:17 - it passes now.** The user's round-9 test on the test save: flip the Tractor switch
+      off, save, quit, reload - the value came back and the snapshot at fifteen seconds agreed. The earlier diagnosis
+      was right, and the log confirmed it directly: the load travel URL replayed the *creation-time* snapshot
+      (`…Tractor=AgAAAAQAAAABAAAA`, i.e. on, together with `SML.ForceAllowCheats=AgAAAAQAAAAAAAAA`), and the carrier
+      overwrote it two seconds after `BeginPlay`. Defaults also verified this round: on a world with no carrier in the
+      save the snapshot reads `0 of 13 differ from their default`, which is the all-on D10 default working. Only the
+      add/remove half (6.8/6.9) is untested.
 
 ### 6.6-6.7 persisting the settings ourselves (added 2026-12-29, from finding F1)
 
-- [ ] 6.6 Probe: one `AModSubsystem` that also implements `IFGSaveInterface` (`ShouldSave()` true) with a single
+- [x] 6.6 Probe: one `AModSubsystem` that also implements `IFGSaveInterface` (`ShouldSave()` true) with a single
       test boolean, logging `PreSaveGame`/`PostSaveGame`/`PreLoadGame`/`PostLoadGame`. Purpose is to answer the two
       unknowns in F1 before the real thing is built: does the save system serialise an actor that SML's
       `USubsystemActorManager` spawned, and does our `PostLoadGame` land after SML's travel-URL parse (so pushing
@@ -301,7 +311,13 @@
       Status 2026-12-29 16:11: the probe and the feature were built together, because the probe's answer is simply
       whether the carrier's own log lines appear - a throwaway version would have cost a second round for nothing.
       Built and installed at 187,904 B; the next client log settles the two unknowns.
-- [ ] 6.7 Implement the carrier: thirteen `UPROPERTY SaveGame` booleans on that subsystem; `PostLoadGame` pushes them
+      **Answered 16:17, positive on both counts.** The save system does serialise the subsystem: `the save system is
+      loading this actor` and `loaded with 13 stored setting(s) from the save file`, and the new instance's `BeginPlay`
+      reports `holding 13 value(s)`. The restore lands after SML's travel-URL read and holds: `restored
+      SaveTheTrees.Vehicle.Tractor = off (the session had on)` at +2 s, then fifteen seconds later the independent
+      snapshot reads `1 of 13 differ from their default (SaveTheTrees.Vehicle.Tractor=off )`. No fallback shape was
+      needed; the mechanism and the accepted +2 s window are recorded in F1.
+- [x] 6.7 Implement the carrier: thirteen `UPROPERTY SaveGame` booleans on that subsystem; `PostLoadGame` pushes them
       into `USessionSettingsManager`; `SubscribeToAllOptionUpdates` mirrors every change back into them so the next
       save stores it. The settings page, the replication and the hook decision path stay exactly as they are - the
       carrier is a shadow copy, not a second source of truth. Test as a task of its own: set a switch, save, reload,
@@ -321,6 +337,21 @@
       setting(s) into the save` is the capture; `restored <id> = ...` and `restore finished` are the return trip.
       Read with the 15 s `settings as the mod sees them` line, those answer both unknowns: is the actor serialised,
       and did the restore land after SML's travel-URL read rather than before it.
+      **Done, and the round passed** (testing.md round 9, 16:17 log): change a switch, save, quit, reload - the value
+      came back and the mod acted on it; a second save re-captured it. Behaviour on the save is what the spec required
+      and the spec was not weakened to get it.
+
+### 6.8 the add/remove case, which is the requirement the carrier exists for (added 2026-12-29 16:25)
+
+- [ ] 6.8 With a save that already carries values: quit, remove the mod, load that save. It must load and play
+      unmodded with no new complaints about SaveTheTrees (the objects belong to a class the loader does not have -
+      that is the ordinary modded-save case, but this mod promised it, so it gets run). Then add the mod back and
+      load again: the carrier is gone from that save (nothing wrote it while unmodded), so the settings come up at
+      their documented defaults rather than the removed-mod values. Say which of those two the player sees, and make
+      sure the README says it too.
+- [ ] 6.9 Add the mod mid-game to a save that has never had it: the carrier appears empty, the defaults apply
+      immediately, and the first save writes it. Same log lines, and the `holding 0 value(s) from the save file so
+      far` line is expected here - it is what the first load of this round's test save showed, and it was correct.
 - [ ] 6.3 Verify the enforcement is authoritative: with a guest in a hosted session turning vehicle protection
       off, confirm the host and every other player see vehicles removing flora from that point on and nobody sees
       a different world

@@ -624,19 +624,46 @@ as unmodded; added mid-game, the subsystem appears and the settings appear at th
 writes the carrier; removed again, the carrier's objects are unknown to the loader and are skipped, which is the
 ordinary modded-save case.
 
-What is genuinely unknown, and is why this needs a probe rather than a plan:
+What was unknown, and what the 16:13 build measured (client log copied 16:17, `game-logs/FactoryGame_.log`)
+-------------------------------------------------------------------------------
 
-- Whether the save system serialises an actor that SML's `USubsystemActorManager` spawned, or treats subsystems as
-  world-managed and skips them. The docs say any actor in the world with `ShouldSave()` true is a candidate, which
-  suggests it works; it has to be measured. If subsystems are skipped, the fallback shape is a plain actor spawned
-  into the level, or an Actor Mixin on the PlayerState (the docs' recommendation for per-player data) - a change of
-  outer, not a redesign.
-- Ordering on load: SML parses its values from the travel URL at game-mode init, and `PostLoadGame` happens during
-  world load. If ours ran first, SML's parse would overwrite it. Mitigation: apply the pushed values on a one-shot
-  timer after load and log both sides - the `settings as the mod sees them` line added at 15:35 is the probe for
-  this, since it prints what the manager holds fifteen seconds in.
-- Cost honestly stated: one new actor class (roughly 100-150 lines), its registration, a subscription, and its own
-  round of testing - save, reload, verify; remove the mod, load, verify nothing complains; add it back.
+**Both unknowns came back positive. The design stands as designed.** The cost, once built, was 318 lines across the
+carrier, the world module, a shared log header and one pass-through helper.
+
+1. **The game's save system does serialise a subsystem that SML spawned.** On load the log shows, in order:
+   `LogSubsystemManager: Registered subsystem class '/Script/SaveTheTrees.SaveTheTreesSettingsCarrier'`, then
+   `[STT] save carrier: the save system is loading this actor` (that is `PreLoadGame`), then
+   `loaded with 13 stored setting(s) from the save file` (`PostLoadGame`), and the freshly spawned instance's
+   `BeginPlay` reports `alive in world Persistent_Level, holding 13 value(s)`. So an `AModSubsystem` listed in a root
+   world module's `ModSubsystems` behaves like any other saved actor: the stored properties land in the instance SML
+   creates for the world, matched by name as `USubsystemActorManager::FindSubsystemActorByName` implies. No fallback
+   shape was needed.
+2. **The restore lands after SML's travel-URL read and is not overwritten.** The load URL still carries the
+   creation-time snapshot - `?loadgame=ModTest3` with `SessionSettings=…SaveTheTrees.Vehicle.Tractor=AgAAAAQAAAABAAAA…`
+   (all true; `SML.ForceAllowCheats=AgAAAAQAAAAAAAAA` = false, which is why that one never persisted either). The
+   carrier pushed two seconds after `BeginPlay`:
+   `restored SaveTheTrees.Vehicle.Tractor = off (the session had on)` / `restore finished, 1 value(s) applied,
+   12 already matched`, and the independent fifteen-second snapshot thirteen seconds later read
+   `settings as the mod sees them: 1 of 13 differ from their default (SaveTheTrees.Vehicle.Tractor=off )`. A second
+   save then re-captured it: `wrote 13 setting(s) into the save, 1 of them different from their default`.
+
+The mechanism in F1 is now confirmed rather than inferred: **the save's session-settings half is the snapshot taken
+when the session was created**, and it is re-pushed into the running game on every load. A mod that wants a per-save
+value has to carry it outside that channel, which is what the carrier does; the two channels coexist without
+conflicting because the carrier writes last.
+
+One accepted consequence of the timer, recorded rather than hidden: for a few seconds after a load the session holds
+the snapshot values before the carrier's push, so a plant caught in that window is judged by the old value. The push
+is at +2 s after `BeginPlay`, and world loading takes up most of that, so the window is a couple of seconds of play.
+Deliberately accepted; if it ever matters the push moves to a load-complete event rather than a timer.
+
+Nothing in the save path complained about the carrier. The `LogSave: Warning: New/Old Root size mismatch!` lines next
+to each save are the game's own and pre-date this feature - they appear on every autosave in the 28 December logs.
+The load-error summary lists only the pre-existing unknown locker object and one unknown level, unchanged from earlier
+rounds.
+
+Still to measure, and it is the requirement this was built for: remove the mod mid-game and load the same save, then
+add it back. That is the add/remove case, and it has never been run.
 
 ### Why not the game's own Advanced Game Settings
 

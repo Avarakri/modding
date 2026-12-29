@@ -63,11 +63,17 @@ session-settings page, offered both when a save is created and from the pause me
 immediately rather than needing a restart. A cause is protected only when its master switch **and** its own
 switch are on.
 
+**A changed setting belongs to the save.** Set one off, save, quit and reload: it is still off when the save loads,
+and the mod acts on it. That is not how the game treats session settings normally — they ride the map travel URL and
+a save only replays the values from when the session was created, which is why SML's own settings do not survive a
+reload either — so the mod carries its own copy of the thirteen values in the save file and feeds them back on load.
+The mod can be added to or removed from a save mid-game; see Status.
+
 | Group | Switch | Default |
 |---|---|---|
 | Explosions | Preserve flora from explosions (master) | on |
 | | Basic Nobelisk, Explosive Rebar | on |
-| | Cluster, Gas, Nuclear, Shockwave Nobelisks | off — unmodded behaviour |
+| | Cluster, Gas, Nuclear, Shockwave Nobelisks | on (turn these off for unmodded behaviour) |
 | Vehicles | Preserve flora from vehicles (master) | on |
 | | Tractor, Explorer, Truck, Golf Cart, Cyber Wagon | on |
 
@@ -116,11 +122,11 @@ gotchas; the header of that file says which parts have since been superseded.
 
 ## Status
 
-Working and verified in four live test rounds: explosions and vehicles leave flora standing, spore flowers and
-gas pillars still break, the chainsaw and hand-harvesting still work, and progression rocks are unaffected.
-The thirteen settings above compile, package and install; whether the game renders them as built-at-runtime
-objects, and the per-type switches under load, are the subject of the next test round, so this version should
-be treated as pre-release.
+Working and verified across the live test rounds recorded in `docs/testing.md`: explosions and vehicles leave flora standing, spore flowers and
+gas pillars still break, the chainsaw and hand-harvesting still work, progression rocks are unaffected, the settings
+page renders the thirteen switches from code with no content assets, and changed settings come back with the save.
+Every claim in `docs/testing.md` names the round and the log line that supports it. Still pre-release: adding and
+removing the mod mid-game has not been exercised yet, and the `[STT]` trace is still on by default.
 
 ## What publishing still needs
 

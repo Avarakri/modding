@@ -65,13 +65,19 @@ DEFINE_LOG_CATEGORY(LogSaveTheTrees);
 namespace SaveTheTrees
 {
     // ------------------------------------------------------------- tracing
-    // The mod is packaged Shipping, where Verbose log lines are compiled out, and the live tests need to see
-    // which path the game actually took. On by default; put SaveTheTreesQuiet on the command line for a normal
-    // session without it.
+    // The mod is packaged Shipping, where Verbose log lines are compiled out, so the trace that shows which path the
+    // game actually took is written with Display and switched on by hand. It is off in a normal session: a defended
+    // world produces thousands of these lines a minute, and a player's log file is not ours to fill. Put
+    // SaveTheTreesTrace on the command line (a Steam launch option, or the dedicated server's) to get it back; the
+    // development rounds that were run with it on are listed in docs/testing.md.
+    //
+    // Deliberately NOT behind this switch, because they are few and they are the evidence for the one bug report we
+    // can expect ("my settings did not stick"): the load banner below, and the save carrier's lines about what a
+    // save held and what it restored. Those are a handful of lines per world, not per cause.
     static bool TraceEnabled()
     {
         // FCommandLine::Get() returns a raw string, not an FString (Misc/CommandLine.h), so scan it directly.
-        static const bool bTrace = FCString::Stristr(FCommandLine::Get(), TEXT("SaveTheTreesQuiet")) == nullptr;
+        static const bool bTrace = FCString::Stristr(FCommandLine::Get(), TEXT("SaveTheTreesTrace")) != nullptr;
         return bTrace;
     }
 
@@ -973,7 +979,7 @@ void USaveTheTreesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Pha
         }
 
         UE_LOG(LogSaveTheTrees, Display,
-            TEXT("[STT] Save the Trees loaded: %d session setting(s) registered, %d hook(s) %s, tracing %s (add SaveTheTreesQuiet to silence)"),
+            TEXT("[STT] Save the Trees loaded: %d session setting(s) registered, %d hook(s) %s, decision trace %s (add SaveTheTreesTrace for the per-cause lines)"),
             SessionSettings.Num(), HookHandles.Num(), bFreshlyInstalled ? TEXT("installed") : TEXT("already installed earlier, not again"),
             TraceEnabled() ? TEXT("ON") : TEXT("off"));
         return;

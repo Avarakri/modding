@@ -21,7 +21,9 @@ Built and tested against:
 | Engine | the game's own custom Unreal Engine 5.6.1-CSS build, not the Epic launcher's |
 | Compiler | Visual Studio 2022 (MSVC 14.43); Unreal Build Tool warns it is not the preferred version and builds anyway |
 
-The `.uplugin` asks for SML `^3.12.1` and game version `>=520140`.
+The `.uplugin` asks for SML `^3.12.1` and game version `>=520140`. The game version is SML 3.12.1's own requirement,
+copied from its manifest rather than guessed at, so the mod asks for exactly the range of game builds its dependency
+supports.
 
 ## Building it
 
@@ -101,9 +103,11 @@ are handled through `AActor::TakeDamage` / `Destroy` instead. Protection is deci
 species: most plants in the world carry no identifying tag at all, which is what an early species-list
 approach got wrong.
 
-While a test is in progress the mod logs every decision it makes to the log category `SaveTheTrees` with the
-prefix `[STT]`, including which setting key decided each case. Add `SaveTheTreesQuiet` to the game's command
-line to silence it.
+The mod logs to the log category `SaveTheTrees` with the prefix `[STT]`. In a normal session that is a handful of
+lines: which build loaded, and what the save held and restored. Add `SaveTheTreesTrace` to the game's command line
+(a Steam launch option) to get the full decision trace - every plant the mod protected, and which setting decided it.
+That is what the development rounds were run with, and it is what makes a bug report like "one particular plant still
+breaks" answerable.
 
 ## Where the design and the reasoning live
 

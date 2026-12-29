@@ -17,18 +17,31 @@ have not. Per-round evidence lives in `docs/test-reports/`; this file is the ind
 | 9 | 16:13, **187,904 B** | **Settings now persist across save and reload - the defect from round 7 is closed.** Change Tractor off, save, quit, reload: the log shows the carrier `loaded with 13 stored setting(s) from the save file`, `restored SaveTheTrees.Vehicle.Tractor = off (the session had on)`, and fifteen seconds later the independent snapshot reads `1 of 13 differ from their default (SaveTheTrees.Vehicle.Tractor=off )`. A second save re-captured it. The two design unknowns are both resolved positively: the game does serialise a subsystem SML spawned, and the restore lands after SML's travel-URL read. Nothing in the save path complained. Not yet run: remove-the-mod and add-it-back (tasks 6.8/6.9), and Session A's other checks. See "The save carrier" |
 | 10 | 16:27-16:33, mod **removed** from the game | **Removing the mod mid-game is clean.** ModTest3, which carries thirteen values, loaded and played with the mod gone; the game skipped our actor as a `deleted class` and reported `NO LOAD ERRORS FOUND`, and the session contains no `LogSaveTheTrees` line at all. The save's thirteen stale settings keys parsed without complaint. Saved as ModTest4, which therefore has no carrier - that is the save for the add-back half. See "Round 10" |
 | 11 | 16:36-16:43, mod **added back** | **The add/remove promise is proven in both directions.** A save written while unmodded (ModTest4) loaded with the mod re-installed: `holding 0 value(s)`, settings at the documented all-on defaults (`0 of 13 differ`), protection live (nine explosion vetoes), and its first save wrote a carrier. ModTest3, which kept round 9's values through the removal, gave them back once the mod was reinstalled: `restored SaveTheTrees.Vehicle.Tractor = off`, agreed with by the independent snapshot. No load-error summary in the log at all. See "Round 11" |
+| 12 | 17:01, **188,416 B** release build | The decision trace is off by default (task 7.5): `SaveTheTreesTrace` on the command line brings the per-cause lines back, while the banner and the save carrier's lines stay. Version fields set for release (`1.0.0`, `IsBetaVersion` false), and the merged all-target package built: 39,650,399 B holding `Windows` (both FactoryGameSteam and FactoryGameEGS client binaries), `WindowsServer` and `LinuxServer` (`libFactoryServer-SaveTheTrees-Linux-Shipping.so`). That package is what is installed in the client now, and **it has not been played yet** - the smoke test is round 12's open half |
 | - | current | Linux and dedicated-server targets compile; the mod loads headless on a Windows dedicated server (`[STT] Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`, no error) |
 
 ## What is owed, and who can do it
 
 Everything below needs someone in the game. I read the logs afterwards, so "done" means you played it and told
-me - you do not have to interpret anything. The trace is on by default in this build, so every step below
-leaves `[STT]` evidence I can check.
+me - you do not have to interpret anything.
 
-**The build to play is the one installed now** (2026-12-29 16:13, `FactoryGameSteam-SaveTheTrees-Win64-Shipping.dll`
-**187,904 B**, SML release 3.12.1; the earlier ones were 160,768-161,792 B). The first line of each session's log tells
-me whether the right build ran: `Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`. If
-the count of settings is 0, the wrong build was loaded and nothing else in the session is worth reading.
+**The build to play is the one installed now**: the release build, packaged 2026-12-29 17:01 and installed from the
+same package (`FactoryGameSteam-SaveTheTrees-Win64-Shipping.dll` **188,416 B**, with the EGS and dedicated-server
+binaries beside it in the package; the development builds were 160,768-187,904 B). It has **not been run in game
+yet**, which is what round 12 below is for.
+
+**The decision trace is off in this build** (task 7.5). A normal session now logs a handful of lines, not thousands:
+the load banner and the save carrier's lines about what a save held and what it restored. Everything per-cause -
+`VETOED`, `preserve=no`, the plant and vehicle lines, the settings snapshot and the foliage inventory - appears only
+when `SaveTheTreesTrace` is on the command line (a Steam launch option, or the dedicated server's command line, which
+is how Session B will get its server-side evidence). Earlier rounds were all run with the trace on, which is why
+their logs are as detailed as they are; the sessions still owed will not be, unless the flag is passed.
+
+The first line of each session's log still tells me whether the right build ran:
+`Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed, decision trace off (add
+SaveTheTreesTrace for the per-cause lines)`. If the count of settings is 0, the wrong build was loaded and nothing
+else in that session is worth reading. A build from before 17:01 says `tracing ON (add SaveTheTreesQuiet to
+silence)` instead - that wording is how you can tell the two apart.
 
 ### Session A - single player, about 20 minutes
 

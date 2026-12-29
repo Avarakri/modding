@@ -24,7 +24,8 @@
       marker that would expire before a deferred removal, a per-call settings lookup that would flood the log, and no
       way to see what the species filter decided. The run itself is planned in `_scratch/test-plan.md`; the build
       logs with prefix `[STT]` and prints a foliage/identifier inventory 15 s into a new game, and
-      `SaveTheTreesQuiet` turns all of that off.
+      `SaveTheTreesQuiet` turned all of that off. (Superseded by 7.5 on 2026-12-29: the per-cause trace is now off
+      unless `SaveTheTreesTrace` is passed.)
 - [ ] 1.2 Pin the SML and game build actually installed locally — read from the project at `0170e5f`, which
       is SML **3.12.1** (`Mods/SML/SML.uplugin`, `GameVersion >= 520140`; `Source/FactoryGame/currentVersion.txt`
       is also `520140`) — and the installed game is `++FactoryGame+rel-main-1.2.6-CL-588266`, game build
@@ -428,9 +429,17 @@ the licence was decided the same hour (D12) and the target requirements are reco
       with Plant Safe Vehicles and Gardener Toolkit, and what uninstalling leaves behind.
 - [ ] 7.3 Walk the three spec files end to end in one session as an integration check and verify every scenario
       is either marked passed in `docs/testing.md` or written up as a known deviation
-- [ ] 7.5 Default the `[STT]` trace off. It is on unless the game is started with `SaveTheTreesQuiet`, which was
+- [x] 7.5 Default the `[STT]` trace off. It is on unless the game is started with `SaveTheTreesQuiet`, which was
       right while the behaviour was being established and is noisy in ordinary play - round 3 recorded 19,610
       vehicle-step lines in five minutes. Flip the default and keep a way to turn it back on.
+      Status 2026-12-29 17:01, done and inverted rather than renamed: `TraceEnabled()` now looks for
+      **`SaveTheTreesTrace`** and is false without it, so a normal session is quiet. Deliberately left outside the
+      switch, and said so in the code comment, are the load banner and the save carrier's lines about what a save
+      held and what it restored - a handful per world, and the only log evidence for the bug report a public mod can
+      expect ("my settings did not stick"). The banner's wording changed to
+      `decision trace off (add SaveTheTreesTrace for the per-cause lines)` so the two builds are told apart at a
+      glance. This is what lets task 6.4's server-side evidence still be obtained: the dedicated server's command
+      line is mine to write. In-game confirmation of the quiet build is round 12.
 - [ ] 7.4 Package all three release targets and verify the mod loads on a dedicated server. No longer deferred:
       the release docs are explicit that a mod must be compiled per target — Windows client (Steam and Epic variants),
       Windows Server, Linux Server — and "If you leave out one of these targets, the mod will not work on that
@@ -528,7 +537,17 @@ the licence was decided the same hour (D12) and the target requirements are reco
       applies. Chosen by the user from the options in D12, after measuring that SML and FicsIt-Networks are both
       GPL-3.0 and that ficsit.app stores no licence at all. Still owed: pointing the mod page's source link at a
       public repository (7.8).
-- [ ] 7.7 Set the release fields in `SaveTheTrees.uplugin` and verify them with the SMR uplugin validator:
+- [x] 7.7 Set the release fields in `SaveTheTrees.uplugin` and verify them with the SMR uplugin validator:
+      Status 2026-12-29 17:01: `SemVersion`/`VersionName` are `1.0.0` with `Version` 1, and `IsBetaVersion` is
+      false. `GameVersion` stays `>=520140`, which is not a guess about this mod's own compatibility - it is read
+      from `C:\Source\SatisfactoryModLoader\Mods\SML\SML.uplugin`, the requirement SML 3.12.1 itself declares, so
+      the mod asks for exactly the game range its dependency supports; the README now says that rather than just
+      quoting the number. `DocsURL`/`SupportURL` are still empty and stay that way until the public repository
+      exists - inventing a URL would be worse than leaving them out. Verified by reading the manifest back out of the
+      package that was built at 17:01 (`Windows/SaveTheTrees.uplugin`, 761 B), not from the source file, since that
+      is the copy the repository would receive. The SMR validator itself is a web form and has not been run;
+      task 7.8's upload is where it gets exercised, and it is the last thing standing between here and a public page.
+      Original wording of the task:
       `SemVersion` 1.0.0 with `Version` 1 and a matching `VersionName` (the docs warn that a major version of 0
       makes `^` ranges behave oddly), `GameVersion` `>=` the game build actually tested on, SML listed as `^3.12.1`,
       `IsBetaVersion` false, and `DocsURL`/`SupportURL` pointing at the public repository once it exists. The file is

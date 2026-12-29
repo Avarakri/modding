@@ -255,7 +255,7 @@ So for most rows below, re-running the evidence on the shipping binary needs tha
 |---|---|---|
 | flora-preservation | protected explosions do not remove plants | **E** R4 ("245 vetoes on one bush, still standing"), R6 (161 `VETOED by explosion`, BasicNobelisk 5, ExplosiveRebar 4), R11 (nine vetoes on a fresh-mod load) |
 | | …and no removal record reaches the save | **N** no save-content inspection exists anywhere; R10/R11 inspect settings keys only |
-| | S1 boulder + surrounding forest | **~** the flora half E; "the boulder is removed as unmodded" **N** - the word boulder does not appear in this file |
+| | S1 boulder + surrounding forest | **~** the flora half E; "the boulder is removed as unmodded" **N** - the word boulder does not appear in this file. Careful with the word: the spec's boulder is a `BP_Destructible*Rock` actor and is not touched; the game also has decorative boulders as foliage types, and those **are** protected - see "Decorative rocks are foliage" |
 | | S2 spore patch with undergrowth around it | **~** Spore Flowers destructible E (R4); the combined patch was never staged |
 | | S3 Explosive Rebar | **~** decision lines only (`ExplosiveRebar 4`); no played Rebar scenario |
 | | Spore Flowers stay destructible | **E** R4 |
@@ -501,6 +501,45 @@ Fixed by adding `SaveTheTrees.Vehicle.FluidTruck` (label **Fluid Truck**, defaul
 blown up, Nobelisk chain reactions, and a Fluid Truck, every cause that touched flora was one the rules already name.
 That is the first time this has been checked by the absence of a line rather than by reasoning. It does not yet test
 the new first-sighting behaviour itself - the code landed after this build - so the mechanism is still unexercised.
+
+## Decorative rocks are foliage (found while writing the release description, no test round)
+
+The owner corrected a claim I made in chat - that rocks are never touched because the game files them as props. They
+were right and the record already said so (`design.md`, and `specs/flora-preservation` cares about a *cracked*
+boulder, which is a different thing). Searching the logs for what the mod has actually been asked about settles it.
+
+`foliage-types.py` collects every `type=… identifiers=…` the mod printed, across all fifteen log copies:
+
+```
+x157  SM_SmallBush_01_FoliageType        Chainsawable+Pickupable+RemovableByBuildings+VehicleDestroyable
+x101  SM_TallBush_01_FoliageType         Chainsawable+Pickupable+RemovableByBuildings+VehicleDestroyable
+ x93  SM_PineTree_01_FoliageType         Chainsawable
+ x88  SM_DioTree_02_FoliageType          Chainsawable
+ x66  SM_FlowerBush_01_FoliageType       Chainsawable+Pickupable+RemovableByBuildings+VehicleDestroyable
+ x47  TallMushroom_02_FoliageType        Chainsawable+ExplosiveDestroyable
+ x23  SM_Fern_01_FoliageType             Chainsawable+Pickupable+RemovableByBuildings+VehicleDestroyable
+ x22  SM_AncientPineTree_02_FoliageType  Chainsawable
+  x4  SM_Boulder_02_FoliageType          ExplosiveDestroyable
+  x2  SM_DesertBush_FoliageType          Chainsawable+ExplosiveDestroyable+Pickupable+RemovableByBuildings+VehicleDestroyable
+```
+
+That `SM_Boulder_02` line is a decorative boulder the mod was asked about and declined to let go, in an ordinary
+session, with nobody testing it. The content index agrees: `World/Environment/Rock/Boulder/SM_Boulder_03_FoliageType`,
+`Rock/Pebble/SM_PebbleCluster_Desert_01_FoliageType`, `Rock/Rubble/SM_Rubble_Small_01_FoliageType`,
+`Caves/Meshes/SM_Cave_Stalactite_02_FoliageType`. So the boundary the code enforces is the game's foliage set versus
+its destructible actors, not plants versus stone: boulders, pebbles, rubble and stalactites are protected, while
+`BP_Destructible*Rock` (cracked rocks, resource rocks, progression rocks), Spore Flowers and Gas Pillars are not on
+that path at all.
+
+Two things this makes visible that are worth knowing rather than testing urgently:
+
+- the identifier tags say which removals the game itself considers legal: boulders and stalactites carry only
+  `ExplosiveDestroyable`, trees only `Chainsawable`, and the berry/nut plants neither. So the vehicle switch is only
+  ever relevant to bushes, ferns, flowers and desert bushes; and "a vehicle used to destroy a tree" is not a case the
+  unmodded game has. The release description says explosions and vehicles both stop destroying decorative objects,
+  which is true of the outcome but not of each cause separately - the owner chose that wording knowing this.
+- **Unverified:** protecting a decorative rock has never been a deliberate test, only an incidental log line, and the
+  reverse half (a rock cleared with the explosions master off) has never been seen. That is task 6.17.
 
 ## The save carrier (round 9: it works)
 

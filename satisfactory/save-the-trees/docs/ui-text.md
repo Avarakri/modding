@@ -8,10 +8,13 @@ Inventory of all text the mod puts in front of the player, transcribed exactly a
 ```
 Save the Trees
 ```
-**Description** — the mod page body text — `mod/SaveTheTrees.uplugin:8`:
+**Description** — the mod page body text — `mod/SaveTheTrees.uplugin:7`:
 ```
-Explosions and player-driven vehicles no longer destroy world flora. Spore Flowers and Gas Pillars keep their vanilla behaviour.
+Provides configuration options to prevent explosions and vehicles from destroying decorative objects such as plants, rocks, or trees. Spore Flowers, Gas Pillars, and progression-blocking rocks remain destructible.
 ```
+Rewritten by the owner on 2026-12-29. It names the rocks deliberately: the game files boulders, pebble clusters, rubble and stalactites as foliage types, so they are protected, and the earlier wording said only "world flora", which under-described what the mod does. It opens with "Provides configuration options" because that is what the mod is - fourteen switches, all on by default. The old text's "keep their vanilla behaviour" is gone, jargon aside.
+
+**Where the longer explanation goes:** not here. The releasing guide has this field appearing "when someone looks at your mod in the in-game loaded mods list and configs screen", and the category classes have no description field, so in game there is one line and nothing else. README-style instructions belong on the mod's ficsit.app page (written on the site, not in the package) and in this repository's `README.md`, which `DocsURL` points at.
 **DocsURL** (`:12`) and **SupportURL** (`:14`) point at this folder and the issue tracker in `github.com/Avarakri/modding`; `CreatedBy` is `Avarakri` (`:10`), `CreatedByURL` (`:11`) the author's GitHub profile. `MarketplaceURL` (`:13`) is empty — the mod is not sold. These are the mod page's and mod manager's own text, filled in on 2026-12-29 when the repository became public; nothing in the mod reads them, and they are not translated.
 
 ## 2. Settings screen — headers

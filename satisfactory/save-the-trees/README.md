@@ -8,10 +8,15 @@ scripts, and the design record. Questions and bug reports go to
 the release is uploaded; its link will be added here and in the `.uplugin`, whose `DocsURL` and `SupportURL`
 already point at the repository.
 
-World flora — trees, bushes, ferns, cave plants, ivy, and the harvestable bushes — stays standing when a
-Nobelisk goes off next to it or when you drive into it. Spore Flowers and Gas Pillars keep their normal
-behaviour, because the game treats them as destructible props rather than foliage, and the rocks that hold
-upgrade resources stay breakable so progression is not blocked.
+What the game files as **foliage** stays where it is when a Nobelisk goes off nearby or you drive into it: trees,
+bushes, ferns, flowers, ivy, the harvestable bushes — and the decorative rocks, because the game scatters those as
+foliage too (`SM_Boulder_*`, `SM_PebbleCluster_*`, `SM_Rubble_*`, `SM_Cave_Stalactite_*` are all `_FoliageType`
+assets, and one of them appears in our own log being declined: `type=SM_Boulder_02_FoliageType
+identifiers=ExplosiveDestroyable`).
+
+Objects the game files as breakable actors keep their normal behaviour, because they are not on the foliage path at
+all: Spore Flowers, Gas Pillars, and the cracked, resource-bearing and progression-blocking rocks. That is the line
+the mod draws — the game's foliage set versus its destructible actors — not plants versus stone.
 
 Nothing is removed from the world that the game did not already intend to remove; the mod declines the
 removal at the moment the game asks for it, which is why no plant is relocated, respawned or cloned.

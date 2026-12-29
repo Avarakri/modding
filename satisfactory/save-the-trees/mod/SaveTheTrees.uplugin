@@ -5,7 +5,7 @@
 	"SemVersion": "1.0.0",
 	"GameVersion": ">=520140",
 	"FriendlyName": "Save the Trees",
-	"Description": "Explosions and player-driven vehicles no longer destroy world flora. Spore Flowers and Gas Pillars keep their vanilla behaviour.",
+	"Description": "Provides configuration options to prevent explosions and vehicles from destroying decorative objects such as plants, rocks, or trees. Spore Flowers, Gas Pillars, and progression-blocking rocks remain destructible.",
 	"Category": "Modding",
 	"CreatedBy": "Avarakri",
 	"CreatedByURL": "https://github.com/Avarakri",

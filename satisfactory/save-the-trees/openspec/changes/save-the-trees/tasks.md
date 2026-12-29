@@ -492,6 +492,19 @@
       - if a Cyber Wagon is driven once, its class name, which settles whether the `Cyberwagon`/`CyberWagon` rules
         have ever matched anything: the game's content for that vehicle is `Buildable/Vehicle/Cyberwagon/Testa_BP_WB`.
 
+- [ ] 6.17 Test the decorative rocks deliberately, both directions (found while writing the release description: the
+      game files boulders, pebble clusters, rubble and stalactites as foliage types, and one of them -
+      `SM_Boulder_02_FoliageType`, `identifiers=ExplosiveDestroyable` - appears in an ordinary session's log being
+      declined, so this behaviour is real but has never been a test). With the foliage logging now naming what it is
+      asked about:
+      - park next to a boulder cluster or a stalactite, throw a Nuclear Nobelisk, and expect
+        `type=SM_Boulder…_FoliageType` on a vetoed line with the rocks still standing afterwards;
+      - turn the explosions master off and repeat, and expect the same rocks gone - the reverse half has never been
+        seen for any rock;
+      - keep a cracked progression rock in the same blast, to confirm on the same run that `BP_Destructible*Rock` is
+        untouched by the mod and still clears (that half is already evidenced from round 6; re-seeing it here is
+        confirmation that the two rock populations really are on different paths).
+
 ## 7. Packaging for a public release
 
 Status 2026-12-29 12:35: the intent for this section changed. The user said "My plan is to release this like a real

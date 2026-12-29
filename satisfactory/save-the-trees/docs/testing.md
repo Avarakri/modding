@@ -11,6 +11,7 @@ have not. Per-round evidence lives in `docs/test-reports/`; this file is the ind
 | 3 | 6 | First protection pass; showed the game's own tags leave out exactly the plants meant to be safe, which is why the rule is cause-based (D3), not species-based |
 | 4 | 7 | **User verdict: "Test was completely successful."** Explosions and the tractor vetoed on berry bushes (245 vetoes on one bush, still standing), Spore Flowers still destructible, special Nobelisks and nuclear/cluster/shockwave left vanilla, no errors. `docs/test-reports/round-4-flora-and-vehicles.md` |
 | 5 | 9 | **The settings page renders.** Menu check 2026-12-29 afternoon: the thirteen switches are there, grouped as two sections - Explosions and Vehicles - with each master switch listed first in its section, and the per-type switches have no effect while their master is off. That gating is the design (`DecidePreserve` = master AND per-type), not a fault. The layout is flatter than intended; see "Menu structure" below. Tooltips and wording went uncommented, so those stay unverified |
+| 6 | 9 (log of 14:52-15:01, read via `copy-game-log.ps1`) | Client log read for the first time. Banner confirms the settings build in the client: `13 session setting(s) registered, 11 hook(s) installed`; the log's last write is 15:01, before the 15:11 install, so this session ran the 14:31 binary - it can say nothing about the SubOptionTo change. No `LogSaveTheTrees` Error/Warning lines and no fatal/crash lines in the file. The vehicle pair happened: 29,025 causes `preserve=yes by SaveTheTrees.Vehicle.Tractor` and 7,000 `preserve=no by SaveTheTrees.PreserveFloraFromVehicles` (master off). A special Nobelisk was switched on and honoured: 54 `yes by SaveTheTrees.Explosion.Cluster`, plus BasicNobelisk 5, ExplosiveRebar 4. 161 sink lines show `VETOED by explosion` on bushes/mushrooms/flower bushes; 673 plant end-play and 108 plant-destroy lines, collectibles `protected=yes -> allowed` as designed. Nothing mod-side errored | 
 | - | current | Linux and dedicated-server targets compile; the mod loads headless on a Windows dedicated server (`[STT] Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`, no error) |
 
 ## What is owed, and who can do it
@@ -86,6 +87,16 @@ What the game's own headers allow, read on 2026-12-29 after the menu check came 
 - Unproven: how the game's Blueprint renders `SubOptionTo` - indent, collapse-until-the-parent-is-on, or nothing.
   Nothing in the C++ reads it (only the deprecated per-setting fields do, in `FGUserSetting.cpp:39`), so it is
   answered by one look in the menu, not by reasoning.
+
+## Trace volume, measured 2026-12-29 (input to task 7.5)
+
+The single client log from 14:52-15:01 contains **37,128 `[STT]` lines**, and 36,088 of them are one kind:
+`setting resolved for this cause: preserve=… by …`. They come from opening a cause window on the vehicle's every-tick
+foliage step: the vehicle pair in that one session accounts for 36,025 of them, and 97% of the log is that line
+repeating the same answer. It costs nothing once 7.5 turns tracing off, but tracing is what a
+player is asked to turn on when reporting a problem, so 7.5 should also make that line say something once per change
+rather than once per tick (the per-occurrence decision lines - `sink …`, `radial damage …`, `plant destroy …` - are
+few and are the useful ones; they stay as they are).
 
 ## After these sessions
 

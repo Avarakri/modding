@@ -200,6 +200,11 @@
 - [ ] 5.2 Verify vehicle handling is unchanged by driving the same route at a steady speed with protection on
       and off, and record the comparison (speed, trajectory, collisions with built objects) in
       `docs/testing.md`
+      Status 2026-12-29 15:16, the switch-pair half is now evidenced in the log and the handling half is not:
+      a session on the 14:31 build resolved 29,025 causes as `preserve=yes by SaveTheTrees.Vehicle.Tractor` and
+      7,000 as `no by SaveTheTrees.PreserveFloraFromVehicles`, i.e. the tractor was driven with protection on and
+      then with the master off, and each time the answer came from the key it should. What 5.2 actually asks - whether
+      the tractor drives the same either way - is a player observation and still owed.
 - [ ] 5.3 Check the other player-driven vehicle types and a train/tram crossing vegetation and verify the
       results match `specs/vehicle-flora-safety/spec.md`, including the documented consequence that driving over
       a collectible plant no longer yields its drop
@@ -267,6 +272,12 @@
         `Select-String` for `Mod plugin` finds nothing while the line is there. Strip the escapes before matching.
 - [ ] 6.5 Verify turning a protection off restores unmodded behaviour exactly (a plain Nobelisk next to a tree
       with explosion protection off) and record the on/off comparison in `docs/testing.md`
+      Status 2026-12-29 15:16, half evidenced. The vehicle half: 7,000 causes resolved `preserve=no by
+      SaveTheTrees.PreserveFloraFromVehicles` in the 14:52 session, which is the master answering for every vehicle
+      type at once - the intended off-path, and the first measurement of it. The explosion half is still owed: no
+      `preserve=no by SaveTheTrees.PreserveFloraFromExplosions` appears in any log so far, and what the same session
+      does show is the opposite direction being exercised - `yes by SaveTheTrees.Explosion.Cluster` 54 times, plus
+      BasicNobelisk 5 and ExplosiveRebar 4, i.e. a special Nobelisk was switched on and honoured.
 
 ## 7. Packaging for a public release
 

@@ -191,6 +191,16 @@ namespace SaveTheTrees
     //  - a cause this mod has never seen keeps the master's answer instead of defaulting to unprotected, and says
     //    so in the log - a silently unprotected plant is the bug every early round had;
     //  - the key that decided is returned, so "why was this one protected?" is answerable from the log.
+    // Just the most-derived class name, for naming a thing in a log line without the whole inheritance chain - the
+    // part the settings table's name test is matched against, so "which class answered to which switch" is readable.
+    // Defined up here because the decision code below is the caller; the class-chain printer stays with the other
+    // diagnostics further down.
+    static FString LeafClassName(const UObject* Object)
+    {
+        const UClass* C = Object ? Object->GetClass() : nullptr;
+        return (C && C != UObject::StaticClass()) ? FString(C->GetName()) : FString();
+    }
+
     struct FPreserveDecision
     {
         bool bPreserve = false;
@@ -262,8 +272,16 @@ namespace SaveTheTrees
             Window.bSettingResolved = true;
             if (TraceEnabled())
             {
-                UE_LOG(LogSaveTheTrees, Display, TEXT("[STT] setting resolved for this cause: preserve=%s by %s"),
-                    Window.bPreserve ? TEXT("yes") : TEXT("no"), *Decision.DecidedBy);
+                // Name the thing the decision is about. A vehicle's own class only appears on its step line, which
+                // is once per kind, so without this a per-vehicle switch can be counted but not checked: round 13's
+                // log had 23,251 decisions naming the Truck key and no way to see which vehicle they were about.
+                const FString Subject = LeafClassName(Causer);
+                // A variadic argument has to be bound to a named variable: an FString built inline is a non-trivial
+                // type passed through varargs, which MSVC (C4840) and clang (-Wnon-pod-varargs) both refuse, and
+                // which would abort at runtime. Both toolchains said so; only one of them was compiling here.
+                const FString Suffix = Subject.IsEmpty() ? FString() : FString(TEXT("  for ")) + Subject;
+                UE_LOG(LogSaveTheTrees, Display, TEXT("[STT] setting resolved for this cause: preserve=%s by %s%s"),
+                    Window.bPreserve ? TEXT("yes") : TEXT("no"), *Decision.DecidedBy, *Suffix);
             }
         }
         ++Window.Depth;
@@ -447,19 +465,29 @@ namespace SaveTheTrees
 
     // ------------------------------------------------------------- the vehicle side
     // The game runs this step every tick a vehicle exists, so the first live test filled the log with 19,610 copies
-    // of this line (_scratch/probe76-out.txt). The evidence it carries - that the tractor is a wheeled vehicle and
-    // that the step runs at all - needs saying once, not sixty times a second. The count is what the mod acts on;
-    // the logging is for the test rounds only.
-    static int32 GVehicleStepLogged = 0;
+    // of this line (_scratch/probe76-out.txt). The evidence it carries - that a player vehicle is a wheeled vehicle
+    // and that the step runs at all - needs saying once per kind, not sixty times a second. The count is what the
+    // mod acts on; the logging is for the test rounds only.
+    //
+    // Once per class, not three times per process: round 13 drove a second vehicle type into bushes and the log had
+    // 23,251 decisions naming the Truck setting but not one line naming the vehicle it was decided for, because the
+    // three lines were spent on the first vehicle of the first session. Which class matched which key is the thing
+    // a per-vehicle switch has to be checkable against, so every distinct class gets one line, up to ten of them.
+    static TSet<FString> GVehicleClassesLogged;
 
     static void OnVehicleFoliageStep_Before(FVehicleStepScope& /*Scope*/, AFGWheeledVehicle* Self, float /*dt*/)
     {
-        if (TraceEnabled() && GVehicleStepLogged < 3)
+        if (TraceEnabled() && Self && GVehicleClassesLogged.Num() < 10)
         {
-            ++GVehicleStepLogged;
-            UE_LOG(LogSaveTheTrees, Display, TEXT("[STT] vehicle foliage step: vehicle=%s chain=%s world=%s"),
-                Self ? *Self->GetName() : TEXT("(none)"), *DescribeClassChain(Self),
-                Self && Self->GetWorld() ? *Self->GetWorld()->GetName() : TEXT("(unresolved)"));
+            const FString Leaf = LeafClassName(Self);
+            if (!Leaf.IsEmpty() && !GVehicleClassesLogged.Contains(Leaf))
+            {
+                GVehicleClassesLogged.Add(Leaf);
+                UE_LOG(LogSaveTheTrees, Display,
+                    TEXT("[STT] vehicle foliage step, first vehicle of this kind: vehicle=%s chain=%s world=%s"),
+                    *Self->GetName(), *DescribeClassChain(Self),
+                    Self->GetWorld() ? *Self->GetWorld()->GetName() : TEXT("(unresolved)"));
+            }
         }
         NoteStart(GVehicle, Self ? Self->GetWorld() : nullptr, ECause::Vehicle, Self);
     }
@@ -990,10 +1018,14 @@ void USaveTheTreesGameInstanceModule::DispatchLifecycleEvent(ELifecyclePhase Pha
             FWorldDelegates::OnPostWorldInitialization.AddStatic(&OnPostWorldInit);
         }
 
+        // The hint about the flag belongs only on the quiet half of this line. Round 12's log read
+        // "decision trace ON (add SaveTheTreesTrace for the per-cause lines)", which tells someone who already
+        // passed the flag to do something they have already done.
         UE_LOG(LogSaveTheTrees, Display,
-            TEXT("[STT] Save the Trees loaded: %d session setting(s) registered, %d hook(s) %s, decision trace %s (add SaveTheTreesTrace for the per-cause lines)"),
+            TEXT("[STT] Save the Trees loaded: %d session setting(s) registered, %d hook(s) %s, decision trace %s%s"),
             SessionSettings.Num(), HookHandles.Num(), bFreshlyInstalled ? TEXT("installed") : TEXT("already installed earlier, not again"),
-            TraceEnabled() ? TEXT("ON") : TEXT("off"));
+            TraceEnabled() ? TEXT("ON") : TEXT("off"),
+            TraceEnabled() ? TEXT("") : TEXT("  (add SaveTheTreesTrace for the per-cause lines)"));
         return;
     }
 

@@ -373,31 +373,67 @@
       immediately, with nine explosion vetoes in the same session showing protection live. The save that followed
       wrote the carrier: `wrote 13 setting(s) into the save, 0 of them different from their default`. Both spec
       scenarios for add/remove mid-game (remove, add, remove-then-re-add) are now measured.
-- [ ] 6.10 Cut and pick a protected plant with protection on, and confirm both still work (flora-preservation,
+- [x] 6.10 Cut and pick a protected plant with protection on, and confirm both still work (flora-preservation,
       "protected plants remain harvestable": the chainsaw scenario and the hand-picking scenario). Never tested, and
       of everything untested this is the one a player would hit first - if the mod over-protects, it shows as a bush
       that will not come up with the chainsaw or a berry that cannot be picked. Two minutes in any session; the
       evidence would be the plant going away with no `VETOED` line for it, which needs `SaveTheTreesTrace` on the
       client's command line in a release build.
-- [ ] 6.11 Turn one non-Tractor vehicle's own switch off and drive it into a bush while a Tractor is driven into
+      Status 2026-12-29 17:46, round 13: **passed, on the player's observation.** A bush was cut with the chainsaw
+      and a berry picked from a protected bush, and both worked as they always do. The log adds nothing here - no line
+      names a chainsaw or a hand pick as a causer, because neither is a covered cause - so this is recorded as an
+      observation in docs/testing.md, which is the honest label for it. It was the most likely place for the mod to
+      over-protect, and it does not.
+- [x] 6.11 Turn one non-Tractor vehicle's own switch off and drive it into a bush while a Tractor is driven into
       another (flora-protection-settings R3/S1, which names a Truck; and vehicle-flora-safety "all player-driven
       vehicles behave the same"). Only the Tractor's key has ever been seen to answer anything, so the class-to-key
       mapping for the Explorer, Truck, Golf Cart and Cyber Wagon is unmeasured, and so is the negative half - that a
       vehicle whose switch is off really does clear flora.
-- [ ] 6.12 Look at the settings page at save creation and read the descriptions (flora-protection-settings R1:
+      Status 2026-12-29 17:46, round 13: **passed, and it is the strongest new evidence in the record.** A Fluid
+      Truck was driven into bushes with its own switch on and then off:
+      `preserve=yes by SaveTheTrees.Vehicle.Truck` 4,985 times, then `preserve=no by SaveTheTrees.Vehicle.Truck`
+      18,265 times, while `preserve=yes by SaveTheTrees.Vehicle.Tractor` continued 69,717 times in the same session.
+      So a second vehicle class answers to a second key, and the negative half (a vehicle whose switch is off really
+      does clear flora) is now measured. The value also survived a save and a reload (`wrote 13 setting(s) into the
+      save, 1 of them different` on one save, and on the next load `restored ... = off (the session had on)`).
+      One defect came out of it: **no decision line names the vehicle it is about**, because a vehicle's class appears
+      only on its step line, and that line was capped at three per process and all three were spent on the first
+      vehicle of the first session. The evidence above is real but leans on the player's word for which vehicle they
+      drove. Fixed: the step line is now once per distinct vehicle class, and every decision line ends with
+      `for <class>`.
+- [x] 6.12 Look at the settings page at save creation and read the descriptions (flora-protection-settings R1:
       "reachable both when a save is created and from the in-game settings menu", "each option SHALL state in plain
       language what it controls"). R5 recorded the page rendering mid-session and that the wording went unread, so
       the description obligation has never been confirmed to be visible at all - and the save-creation entry point
       has never been seen. This is a read-and-report task, not a code task: if the text is missing or wrong, that
       is a code change.
-- [ ] 6.13 Gas Pillars stay destructible and stop producing gas, and a cluster of live Nobelisks on the ground still
+      Status 2026-12-29 17:46, round 13: **the page and the descriptions exist.** The mod's section is reachable while
+      creating a save, and the log proves it because the newly created save's own load URL carried all thirteen keys
+      (`loadgame=ModTest6_CALCULATOR`, 04:39:30) - which is also the first time the all-on default has been seen on a
+      newly created save rather than on one that gained the mod mid-game. The player read one description out:
+      `Whether Tractor may clear plants while this mod is installed.` There is **no description for the mod's section
+      as a whole**; no requirement asks for one, but it is a gap a player would notice. The wording itself is now the
+      owner's task, listed string by string in `docs/ui-text.md`.
+- [x] 6.13 Gas Pillars stay destructible and stop producing gas, and a cluster of live Nobelisks on the ground still
       chain-detonates (flora-preservation R2's two scenarios). Both are promises about what the mod does not touch,
       and neither has been exercised; Spore Flowers were tested in round 4, the other half was not.
-- [ ] 6.14 Load a save with an area cleared before the mod was installed and confirm that area is still clear
+      Status 2026-12-29 17:46, round 13: **passed, on the player's observation.** A Gas Pillar was blown up, broke,
+      and its gas stopped; a Nobelisk set off beside a cluster of live Nobelisks still chain-detonated. Nothing in the
+      mod's log touches either path, which is the argument for expecting this and now also the reason the result has
+      to be labelled an observation.
+- [x] 6.14 Load a save with an area cleared before the mod was installed and confirm that area is still clear
       (flora-preservation R5/S1). ModTest3 and ModTest4 both predate several rounds, so the save already exists.
-- [ ] 6.15 Reload ModTest4 after it gained a carrier (the read half of task 6.9). 6.9 proved the write -
+      Status 2026-12-29 17:46, round 13: **passed, on the player's observation.** An area cleared before the mod was
+      installed was inspected and was still clear, with nothing grown back.
+- [x] 6.15 Reload ModTest4 after it gained a carrier (the read half of task 6.9). 6.9 proved the write -
       `wrote 13 setting(s) into the save` - but the save created by adding the mod mid-game was never loaded back,
       so "the next save remembers those values" is proven only up to the point of writing it.
+      Status 2026-12-29 17:46, round 13: **passed.** The save that gained its carrier by the mod being added
+      mid-game was reloaded and the carrier came back: `the save system is loading this actor` -> `loaded with 13
+      stored setting(s) from the save file` -> `holding 13 value(s)`. Both halves of task 6.9 are now measured.
+      A later load of the same save name reported `holding 0 value(s)` with `0 of 13 differ` - the documented default
+      set - but the log does not say whether that save had been re-created, so the observation is recorded and the
+      inference is not.
 - [ ] 6.3 Verify the enforcement is authoritative: with a guest in a hosted session turning vehicle protection
       off, confirm the host and every other player see vehicles removing flora from that point on and nobody sees
       a different world

@@ -2,3 +2,4 @@
 # Like the release needles, these have to be pieces that are literal in the source, not sentences assembled at
 # runtime - see needles-release.txt.
 (add SaveTheTreesQuiet to silence)
+, decision trace %s (add SaveTheTreesTrace

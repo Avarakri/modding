@@ -69,6 +69,11 @@ $code = $LASTEXITCODE
 Write-Host "uat exit code: $code"
 
 $outDir = Join-Path $SmlRoot "Saved\ArchivedPlugins\$ModName"
+if ($code -ne 0) {
+    # UAT leaves the previous packages in place, so a failed build otherwise prints a confident listing of zips that
+    # do not contain this build. Say which is which before listing them.
+    Write-Host ("BUILD FAILED (exit {0}) - the packages below are from an earlier build, not this one" -f $code)
+}
 if (Test-Path $outDir) {
     Get-ChildItem $outDir -Filter *.zip | Sort-Object Length -Descending | ForEach-Object {
         Write-Host ("staged {0}  {1}  {2}" -f [math]::Round($_.Length), $_.LastWriteTime.ToString("s"), $_.FullName)

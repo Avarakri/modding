@@ -15,3 +15,5 @@ save carrier:
 the save system is loading this actor
 first time this cause has been seen
 settings as the mod sees them:
+setting resolved for this cause
+first vehicle of this kind

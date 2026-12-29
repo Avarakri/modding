@@ -18,6 +18,7 @@ have not. Per-round evidence lives in `docs/test-reports/`; this file is the ind
 | 10 | 16:27-16:33, mod **removed** from the game | **Removing the mod mid-game is clean.** ModTest3, which carries thirteen values, loaded and played with the mod gone; the game skipped our actor as a `deleted class` and reported `NO LOAD ERRORS FOUND`, and the session contains no `LogSaveTheTrees` line at all. The save's thirteen stale settings keys parsed without complaint. Saved as ModTest4, which therefore has no carrier - that is the save for the add-back half. See "Round 10" |
 | 11 | 16:36-16:43, mod **added back** | **The add/remove promise is proven in both directions.** A save written while unmodded (ModTest4) loaded with the mod re-installed: `holding 0 value(s)`, settings at the documented all-on defaults (`0 of 13 differ`), protection live (nine explosion vetoes), and its first save wrote a carrier. ModTest3, which kept round 9's values through the removal, gave them back once the mod was reinstalled: `restored SaveTheTrees.Vehicle.Tractor = off`, agreed with by the independent snapshot. No load-error summary in the log at all. See "Round 11" |
 | 12 | 17:13, **188,928 B** release build | The decision trace is off by default (task 7.5): `SaveTheTreesTrace` on the command line brings the per-cause lines back, while the banner, the save carrier's lines and the first sighting of any unnamed cause stay. Version fields set for release (`1.0.0`, `IsBetaVersion` false). The same round also ran task 7.3, the row-by-row spec-to-record check, which is the "Coverage" section below and which corrected four statements in the specs rather than adding tests; the six gaps it found that are worth running became tasks 6.10-6.15, and the exception just mentioned - the unnamed-cause line staying on - is the one code change it asked for. The merged all-target package built: 39,677,958 B holding `Windows` (both FactoryGameSteam and FactoryGameEGS client binaries), `WindowsServer` and `LinuxServer` (`libFactoryServer-SaveTheTrees-Linux-Shipping.so`). That package is what is installed in the client now, and **it has not been played yet** - the smoke test is round 12's open half |
+| 13 | 17:46-17:51, **188,928 B** release build, `SaveTheTreesTrace` on | **Everything the coverage check flagged as worth running, run - and it passed, with two defects found in our own logging.** The mod's settings appear on the **save-creation** screen and the option descriptions are rendered (the player read one out). A **Fluid Truck** drove into bushes: 4,985 `preserve=yes by SaveTheTrees.Vehicle.Truck`, then with its switch off 18,265 `preserve=no by …Truck` - a second vehicle type and the negative half, both new. Chainsaw and hand-picking work; a Gas Pillar breaks and its gas stops; Nobelisks still chain-detonate; a pre-existing clearing stayed clear. The release build ran as a release build and the flag worked. Two things it exposed: the banner says `decision trace ON (add SaveTheTreesTrace …)`, telling someone who already passed the flag to pass it; and **no decision line names the vehicle it was about**, so a per-vehicle switch could be counted but not checked against a class. Both fixed. See "Round 13" |
 | - | current | Linux and dedicated-server targets compile; the mod loads headless on a Windows dedicated server (`[STT] Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed`, no error) |
 
 ## What is owed, and who can do it
@@ -25,12 +26,13 @@ have not. Per-round evidence lives in `docs/test-reports/`; this file is the ind
 Everything below needs someone in the game. I read the logs afterwards, so "done" means you played it and told
 me - you do not have to interpret anything.
 
-**The build to play is the one installed now**: the release build, packaged and installed 2026-12-29 17:13
-(`FactoryGameSteam-SaveTheTrees-Win64-Shipping.dll` **188,928 B**, with the EGS and dedicated-server binaries beside
-it in the same package; the development builds were 160,768-187,904 B, and the 17:01 packaging of the same source
-was 188,416 B before the unrecognised-cause line was made unconditional). Its contents were checked against the
-source with `scripts/verify-dll.ps1`: all thirteen setting keys present, the banner string present, `SaveTheTreesTrace`
-present, `SaveTheTreesQuiet` gone. It has **not been run in game yet**, which is what round 12 below is for.
+**The build installed now is the 18:57 build** - the release build again, with two logging fixes from round 13
+(`FactoryGameSteam-SaveTheTrees-Win64-Shipping.dll`, in the merged package with the EGS, WindowsServer and
+LinuxServer halves). It is installed in **both** the client and the local dedicated server, since Session B is the
+only session still owed. Contents are checked against the source by `scripts/verify-dll.ps1` reading the phrase
+lists in `scripts/needles-release.txt` and `needles-retired.txt` - the strings a shipped binary has to carry, and
+the wording that must be gone. The 17:13 build, identical except for those two logging fixes, is the one round 13
+was played on; the development builds were 160,768-187,904 B.
 
 **The decision trace is off in this build** (task 7.5). A normal session now logs a handful of lines, not thousands:
 the load banner, the save carrier's lines about what a save held and what it restored, and - deliberately - the first
@@ -41,19 +43,21 @@ when `SaveTheTreesTrace` is on the command line (a Steam launch option, or the d
 is how Session B will get its server-side evidence). Earlier rounds were all run with the trace on, which is why
 their logs are as detailed as they are; the sessions still owed will not be, unless the flag is passed.
 
-The first line of each session's log still tells me whether the right build ran:
-`Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed, decision trace off (add
-SaveTheTreesTrace for the per-cause lines)`. If the count of settings is 0, the wrong build was loaded and nothing
-else in that session is worth reading. A build from before 17:01 says `tracing ON (add SaveTheTreesQuiet to
-silence)` instead - that wording is how you can tell the two apart.
+The first line of each session's log still tells me both which build ran and whether the flag arrived:
+`Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed, decision trace off  (add
+SaveTheTreesTrace for the per-cause lines)` - the hint is printed only when the trace is off, which is round 13's
+fix, so `decision trace ON` on its own means the flag worked and the build is the current one. If the count of
+settings is 0, the wrong build was loaded and nothing else in that session is worth reading. Older wording tells the
+builds apart: `tracing ON (add SaveTheTreesQuiet to silence)` is anything before 17:01, and a `decision trace ON`
+line that still carries the hint is the 17:13-18:57 build.
 
 ### Session A - single player, about 20 minutes
 
 1. ~~Settings page~~ **done 2026-12-29** - see round 5 in the table, and "Menu structure" below for what came of it.
-2. **Re-check the page after the SubOptionTo change (task 6.1 follow-up).** One minute, and it is now the only part
-   of this that nobody but you can answer: does each per-type switch sit *under* its master rather than beside it?
-   Whatever it looks like is the answer - if it is unchanged or odd, the change comes back out and the flat layout
-   ships. ~~and are all thirteen ticked on a fresh save~~ **the values are confirmed** - round 11's load of an
+2. ~~Re-check the page after the SubOptionTo change (task 6.1 follow-up)~~ **answered 17:46, round 13** - the
+   sections are collapsible and the names are slightly indented, "not super clear", and the player's reading is that
+   this is the game's UI limit rather than the mod's. It is: the headers allow two grouping levels and we use both.
+   The change stays in. See "Menu structure". ~~and are all thirteen ticked on a fresh save~~ **the values are confirmed** - round 11's load of an
    untouched save logged `0 of 13 differ from their default`, which is the all-on default working. Only the layout is
    unknown.
 3. ~~Off restores vanilla exactly (task 6.5)~~ **closed 2026-12-29 on the player's observation, not on a log line.**
@@ -70,8 +74,16 @@ silence)` instead - that wording is how you can tell the two apart.
 5b. ~~Whether a value set during save *creation* persists~~ **not needed.** With the carrier, what a save remembers
    no longer depends on when the value was set.
 
-5c. **Round 13 - the things the coverage check found untested (tasks 6.10-6.15).** About ten minutes, in any save, and
-   only worth running with `SaveTheTreesTrace` on the command line, since this is a release build:
+5c. ~~Round 13 - the things the coverage check found untested (tasks 6.10-6.15)~~ **run 17:46-17:51, all six, and
+   all passed.** See "Round 13" for what each one produced, including the Fluid Truck's 4,985 protected and 18,265
+   unprotected decisions and the settings page on the save-creation screen. What it left behind was two fixes to our
+   own logging rather than any fault in the behaviour:
+
+6. **The UI text pass (the owner's, before release).** Every string a player reads - section names, thirteen option
+   labels, thirteen descriptions - is listed in `docs/ui-text.md` with its exact current wording and where it is
+   defined, so it can be rewritten in one sitting. Nothing in the mod's behaviour depends on these strings; the
+   setting *keys* are separate from the labels and must not change, or existing saves stop matching. After editing:
+   `scripts/package.ps1 -Server -Linux`, then `scripts/install.ps1`.
    - cut a protected bush with the chainsaw and pick a berry from a protected bush - both must work normally (6.10);
    - turn the **Truck** switch off, drive a Truck into a bush (it must go), then a Tractor into another (it must
      not) - nothing but a Tractor has ever been measured (6.11);
@@ -173,6 +185,12 @@ What the game's own headers allow, read on 2026-12-29 after the menu check came 
   Nothing in the C++ reads it (only the deprecated per-setting fields do, in `FGUserSetting.cpp:39`), so it is
   answered by one look in the menu, not by reasoning.
 
+**Answered by looking, 17:46 (round 13).** The player's words: each section is collapsible, and the names are
+*slightly indented*, "but it's not super clear. This feels like a limitation of the game's UI, and not our mod."
+So `SubOptionTo` does change the rendering - it is not a no-op - and the two-level model the headers describe is the
+ceiling: there is no deeper nesting available to ask for. Decision: keep it. The change stays in, the layout is as
+good as the game's settings page gets, and this is the last thing in the mod that a log could not tell us.
+
 ## Trace volume, measured 2026-12-29 (input to task 7.5)
 
 The single client log from 14:52-15:01 contains **37,128 `[STT]` lines**, and 36,088 of them are one kind:
@@ -241,31 +259,31 @@ So for most rows below, re-running the evidence on the shipping binary needs tha
 | | S2 spore patch with undergrowth around it | **~** Spore Flowers destructible E (R4); the combined patch was never staged |
 | | S3 Explosive Rebar | **~** decision lines only (`ExplosiveRebar 4`); no played Rebar scenario |
 | | Spore Flowers stay destructible | **E** R4 |
-| | Gas Pillars stay destructible, and the gas stops | **N** |
-| | a Nobelisk chain reaction still works | **N** |
-| | protected plants stay harvestable - hand-picking | **~** R6's `protected=yes -> allowed` lines name no causer, so they are not evidence of picking; not in the observation table either |
-| | protected plants stay harvestable - chainsaw | **N** |
+| | Gas Pillars stay destructible, and the gas stops | **O** round 13: a player blew one up and watched its gas stop. No log line reaches this path, so it stays an observation |
+| | a Nobelisk chain reaction still works | **O** round 13, same basis |
+| | protected plants stay harvestable - hand-picking | **O** round 13, by the player. Still no log line names a hand pick as a causer, so the mechanism is unrecorded even though the behaviour is confirmed |
+| | protected plants stay harvestable - chainsaw | **O** round 13, by the player |
 | | everything else unchanged (creatures, buildings, resource nodes, equipment) | **N** - reasoned, see "not going to run" below |
 | | a Nobelisk variant with no switch keeps its vanilla effect | **N** |
-| | plants already gone stay gone | **N** - R10/R11 say the saves "loaded and played normally", which is not a clearing check |
+| | plants already gone stay gone | **O** round 13: a pre-existing clearing was inspected and nothing had grown back |
 | flora-protection-settings | options are save-scoped and in the in-game menu | **E** R5 (the page renders, two groups, each master first) |
-| | …reachable when a save is created | **N** as a test; the only hint is indirect (R10: the load URL carried the thirteen keys from that save's creation snapshot) |
-| | …each option states in plain language what it controls | **N**, and half contradicted - R5: "Tooltips and wording went uncommented, so those stay unverified" |
-| | S1 choosing options when starting a save | **P** the nesting is Session A item 2; the save-creation entry point is **N** |
+| | …reachable when a save is created | **E** R13: the page was opened during save creation, and the new save's own load URL carried all thirteen keys (`loadgame=ModTest6_CALCULATOR`, 04:39:30) |
+| | …each option states in plain language what it controls | **E** that they render (R13 read one: `Whether Tractor may clear plants while this mod is installed.`). Whether the wording is good plain language is a copy question, not a test result - the owner is rewriting all of it. There is no description for the mod's section as a whole, which no requirement asks for |
+| | S1 choosing options when starting a save | **~** the page at creation E (R13); the nesting question is open, see "Menu structure" |
 | | S2 an option takes effect mid-session, no restart | **E** R6: 7,000 `preserve=no by SaveTheTrees.PreserveFloraFromVehicles` after an in-session flip |
-| | a master and a switch per cause | **~** thirteen registered is consistent (R6, R11, the server row), but the eleven causes are never enumerated - Truck, Explorer, Golf Cart, Cyber Wagon and the Gas Nobelisk appear nowhere |
+| | a master and a switch per cause | **~** thirteen registered is consistent (R6, R11, the server row), and Truck is now answered (R13). Explorer, Golf Cart, Cyber Wagon and the Gas Nobelisk have still never been seen to decide anything |
 | | protected only when both switches are on | **E** R5 ("the per-type switches have no effect while their master is off", and `DecidePreserve` is master AND per-type) |
-| | S1 one cause off, the rest protected (Truck vs Tractor) | **N** - the only per-type switch ever turned off in the record is Tractor (R9, R11); the Tractor side is proven, the per-vehicle mapping for any other vehicle is not |
+| | S1 one cause off, the rest protected (Truck vs Tractor) | **E** R13: a Fluid Truck cleared bushes with its switch off (`preserve=no by …Vehicle.Truck` ×18,265) and did not with it on (×4,985), while `preserve=yes by …Vehicle.Tractor` ×69,717 continued in the same session. Caveat: no log line names the vehicle class, so "it was a Fluid Truck" is the player's statement, not the log's - fixed in code after this round |
 | | S2 opting a special Nobelisk in | **E** R6 (54 `preserve=yes by SaveTheTrees.Explosion.Cluster`); "although it was cleared before" is inferred from R4, not run as a before/after pair |
-| | S3 a master off and back on | **O** for the behaviour; **N** for whether the per-type values survive the master being toggled |
-| | an unlisted cause keeps the master's answer and is named in the log | **N** - never exercised; and the naming half is now opt-in, corrected in the spec |
-| | every switch on by default | **E** R11 `0 of 13 differ from their default (none)`. Caveat: that is an add-mid-game load, not a newly created save |
+| | S3 a master off and back on | **O** for the behaviour; **N** for whether the per-type values survive the master being toggled. R13 turned the explosion master off and left it off, so the back-on half is still unobserved |
+| | an unlisted cause keeps the master's answer and is named in the log | **~** the negative half is now measured: R13 logged **zero** `unrecognised` lines across 749 explosion vetoes, a Gas Pillar, chain reactions and two vehicle types, so every cause that reached flora was one the rules already name. The positive half - what happens when something is not named - has never occurred, and the always-on first-sighting line that would record it landed after that build |
+| | every switch on by default | **E** R11 `0 of 13 differ from their default (none)`, and R13 on a **newly created** save: its creation URL carried all thirteen keys at the on value and the snapshot read `0 of 13 differ`. The caveat is closed |
 | | S1 first run with no configuration (Nobelisk, Cluster, tractor) | **~** defaults and protection at defaults E (R11); Cluster and a tractor at defaults in an untouched save **N** |
-| | S2 the unmodded Cluster back after turning its switch off | **N** - the only direction Cluster was ever switched was *on* (R6) |
+| | S2 the unmodded Cluster back after turning its switch off | **N** - the only direction Cluster was ever switched was *on* (R6). R13 turned a Truck and the explosion master off, not a Nobelisk variant |
 | | one rule for everyone in the session; a guest may change it | **P** Session B. The only server evidence is a headless load, which proves loading, not authority |
 | | settings are stored with the save | **E** R9 in full, re-confirmed R11 on ModTest3 |
 | | S1 load without the mod | **E** R10 (`of deleted class`, `NO LOAD ERRORS FOUND`, zero `LogSaveTheTrees`); "behaves as unmodded" rests on "loaded and played normally" |
-| | S2 added to a save that never had it | **E** R11 (`holding 0 value(s)`, `0 of 13 differ`, nine vetoes, `wrote 13 setting(s) into the save`). "the next save remembers those values" is proven as a *write* only - ModTest4 was never reloaded afterwards |
+| | S2 added to a save that never had it | **E** R11 for the write (`holding 0 value(s)`, `0 of 13 differ`, nine vetoes, `wrote 13 setting(s) into the save`), and R13 for reading it back: the same save later loaded `loaded with 13 stored setting(s)` → `holding 13 value(s)`. Both halves now measured |
 | | S3 removed and added back | **E** R11 (`restored SaveTheTrees.Vehicle.Tractor = off`); the scenario's THEN clause was wrong and has been corrected |
 | | turning a protection off restores unmodded behaviour | **O** for vehicles (decision path logged in R6) and **O** for explosions, which is the weaker of the two |
 | vehicle-flora-safety | vehicles do not remove the plants they drive over | **E** R4, R6 (29,025 `preserve=yes by SaveTheTrees.Vehicle.Tractor`) |
@@ -299,7 +317,7 @@ So for most rows below, re-running the evidence on the shipping binary needs tha
    has to be able to report by itself, and it is bounded, so it cannot bring back the round-3 flood. The requirement
    keeps its wording and gains a scenario saying the line needs no flag.
 
-### Gaps worth closing before release (added as tasks)
+### Gaps worth closing before release (added as tasks 6.10-6.15 - **all six run at 17:46, round 13**)
 
 - **Cutting and picking protected plants still works** - the chainsaw and hand-picking scenarios. Of everything
   untested this is the one a player would notice first: if the mod over-protects, that is how it would show.
@@ -324,20 +342,31 @@ matches. Those are code-level arguments, not observations; they stay in this fil
 
 ## Confirmed by observation, not by the log
 
-Most lines in this file are backed by a log excerpt. Two checks cannot be, and were closed on the player's report
+Most lines in this file are backed by a log excerpt. Some checks cannot be, and were closed on the player's report
 instead. Asked how to handle that, the answer was to take the observation and say so - so the evidence type is named
-wherever it applies:
+wherever it applies. Round 13 added four rows to this table, and that is the honest cost of checks whose subject is
+what a plant visibly did rather than what a program decided: the mod's log has nothing to say about a chainsaw, a
+gas cloud or a regrown bush. What it *can* say is which setting was read and how it was answered, and that is what
+separates the strong rows from the weak ones:
 
 | Check | What the logs do carry | What rests on the player's word |
 |---|---|---|
-| Turning `Preserve flora from vehicles` off lets vehicles remove flora again | the decision path: ~7,000 `preserve=no by SaveTheTrees.PreserveFloraFromVehicles` in the 14:52 log | that the flora visibly went away, and that turning it back on protected it |
-| Turning `Preserve flora from explosions` off restores unmodded behaviour | nothing - no `preserve=no` line for the explosion master appears in any copied log; the newest session has nine `VETOED by explosion` lines and its save write says `0 of them different from their default`, so nothing was turned off in it | a Nobelisk killing a bush with the master off, and the same bush surviving with it on |
+| Turning `Preserve flora from vehicles` off lets vehicles remove flora again | the decision path: ~7,000 `preserve=no by SaveTheTrees.PreserveFloraFromVehicles` (round 6), and in round 13 `preserve=no by SaveTheTrees.Vehicle.Truck` ×18,265 for a vehicle whose own per-type switch was off, against `preserve=yes by …Vehicle.Truck` ×4,985 with it on | that the flora visibly went away, and which vehicle was being driven - no line named a class until the fix after round 13 |
+| A protected plant can still be cut with the chainsaw | nothing reaches this path; the mod's hooks are on explosions and vehicle foliage steps, and the chainsaw is neither | the cut happened, round 13 |
+| A protected plant can still be picked by hand | the actor path is only consulted by a covered cause, so a hand pick never asks the mod - argued, not logged | the pick happened, round 13 |
+| A Gas Pillar still breaks and stops producing gas | nothing; the pillar is not a covered source and its removal is not a plant removal the mod is asked about | it broke and the gas stopped, round 13 |
+| Nobelisks still chain-detonate | nothing; an exploding Nobelisk is a cause the mod only reads, never one it cancels | the chain reaction happened, round 13 |
+| An area cleared before the mod was installed stays clear | the load of both test saves is logged in full and no plant is added by anything in the mod | the area was inspected and unchanged, round 13 |
+| Turning `Preserve flora from explosions` off restores unmodded behaviour | **now half of it**: round 13 turned the master off, persisted it (`wrote 13 setting(s) into the save, 1 of them different`) and restored it on the next load (`restored SaveTheTrees.PreserveFloraFromExplosions = off (the session had on)`), and the snapshot agreed (`2 of 13 differ …PreserveFloraFromExplosions=off`). What is still missing is a `preserve=no by …PreserveFloraFromExplosions` decision line - the master was read and answered off, but no explosion was logged as being decided by that answer | that plants visibly went away with the master off |
 | Tractor driving and collecting feel unchanged while flora is protected | the hook and gate lines showing the checks are cheap and never cancel an action | the feel of driving |
 
 The practical difference matters if one of these ever breaks: a log-backed claim can be re-checked against an old
-session, an observation-backed one needs a new session. The vehicle pair is the better-evidenced of the two behaviour
-pairs, because the `preserve=no` lines at least prove the master was read and answered `off` - it is only the visible
-consequence that is unrecorded. For the explosion master, even that half is missing.
+session, an observation-backed one needs a new session. The two behaviour pairs are now equally strong on the half a
+program can prove - both masters were read, answered `off`, written to a save and restored from it - and neither has
+a log line for the visible consequence. Of the rows above, the ones I would trust least are the ones where the mod
+structurally cannot speak: chainsaw, hand-picking, the Gas Pillar and the chain reaction. They are all four in the
+direction of the mod doing *nothing*, which is the safe kind of nothing to be wrong about, but they are argued and
+watched, not recorded.
 
 ## Round 11 - the mod is added back (task 6.8 half 2, and 6.9), verified 16:43
 
@@ -375,6 +404,90 @@ What this session did **not** cover, so it stays owed: no setting was changed in
 `0 of them different from their default`, and there are no `preserve=no` decision lines), so Session A's off-restores-
 vanilla pairs - explosion off/on, vehicle off/on - and the look of the settings page after the `SubOptionTo` change are
 still unverified.
+
+## Round 13 - the coverage gaps, run in one session (tasks 6.10-6.15), 17:46-17:51
+
+The release build (188,928 B, 17:13) with `SaveTheTreesTrace` in the launch options. 93,994 of our own log lines in
+one session: 749 `VETOED`, 74,736 `preserve=yes`, 18,295 `preserve=no`, and **zero** `unrecognised`.
+
+**The release build behaves as a release build, and the flag works.** The banner it wrote:
+
+```
+04:27:22  [STT] Save the Trees loaded: 13 session setting(s) registered, 11 hook(s) installed,
+          decision trace ON (add SaveTheTreesTrace for the per-cause lines)
+```
+
+That is the first time the shipping artifact was played, and it is also the first time the trace was turned on from a
+release build rather than a development one. Nothing in the session errored, and the game loaded every save it was
+given.
+
+**A settings page on the save-creation screen, and the descriptions are real (6.12).** The player saw the mod's
+section under "SML" while creating a save, and read an option's description out: `Whether Tractor may clear plants
+while this mod is installed.` The log confirms the page is reached at creation, because a newly created save carries
+the whole key set in its creation URL:
+
+```
+04:39:30  LogNet: Browse: …?SessionSettings=SaveTheTrees.PreserveFloraFromExplosions=…AAAA,
+          …thirteen keys, all AgAAAAQAAAABAAAA…?loadgame=ModTest6_CALCULATOR?sessionName=ModTest
+```
+
+Two things follow from that line, and both are the first time they have been measured: a save **created** with the
+mod present carries all thirteen keys from its creation snapshot, and all thirteen are on - the "every switch is on
+by default" requirement seen on a new save rather than on a save that gained the mod mid-game. What the mod does not
+have is a description for the section as a whole; the player saw none. That is not a spec gap (no requirement asks
+for one) but it is what the UI text pass should fix.
+
+**A second vehicle type, and the negative half (6.11).** A Fluid Truck was driven into bushes with its own switch
+on, then the switch was turned off and it was driven into bushes again:
+
+```
+04:40:22  [STT] setting resolved for this cause: preserve=yes by SaveTheTrees.Vehicle.Truck     ×4,985
+04:41:36  save carrier: wrote 13 setting(s) into the save, 1 of them different from their default
+04:45:48  [STT] setting resolved for this cause: preserve=no  by SaveTheTrees.Vehicle.Truck     ×18,265
+```
+
+and on the next load that value came back from the save:
+
+```
+04:44:54  save carrier: restored SaveTheTrees.PreserveFloraFromExplosions = off (the session had on)
+04:45:07  settings as the mod sees them: 2 of 13 differ from their default
+          (SaveTheTrees.PreserveFloraFromExplosions=off SaveTheTrees.Vehicle.Truck=off )
+```
+
+So: a vehicle class other than the Tractor answers to its own key, a per-vehicle switch off really does let that
+vehicle clear flora, and a second per-type value survives a save and a reload. The Tractor continued to be protected
+in the same session while the Truck was not - `preserve=yes by SaveTheTrees.Vehicle.Tractor` ×69,717.
+
+**The rest, as reported by the player, with what the log does and does not add:**
+
+- **Chainsaw and hand-picking work (6.10)** - observation. The log has no line that names the chainsaw or a hand
+  pick as a causer, so this stays an observation, not a log result. It is the one that would have been a real bug if
+  the mod over-protected, and it is clean.
+- **A Gas Pillar broke and its gas stopped; a cluster of live Nobelisks still chain-detonated (6.13)** - observation.
+  The mod's hooks do not reach either path, which is the argument for it, and now there is also a player having
+  watched it happen.
+- **An area cleared before the mod was installed was still clear (6.14)** - observation.
+- **ModTest4 was reloaded after it had gained a carrier (6.15)** - and its carrier came back: at 04:32:03
+  `the save system is loading this actor` → `loaded with 13 stored setting(s)` → `holding 13 value(s)`. A save that
+  gained its carrier by the mod being added mid-game is now read back as well as written. At the later 04:50 load the
+  same save name reported `holding 0 value(s)` with `0 of 13 differ`, which is the documented default set; the log
+  does not say whether that save was re-created, so I am recording the observation and not the inference.
+
+**Two defects this round found in our own logging, both now fixed.**
+
+1. The banner told someone who had already passed the flag to pass it: `decision trace ON (add SaveTheTreesTrace
+   for the per-cause lines)`. The hint is now only on the quiet half of the line.
+2. **No decision line names the vehicle it is about.** 23,251 decisions named the Truck key and not one of them said
+   which vehicle, because a vehicle's class appears only on its step line - and that line was capped at three per
+   process, all three spent on the first vehicle of the first session. A per-vehicle switch could be counted but not
+   checked against a class name. The step line is now once per distinct vehicle class (up to ten), and every decision
+   line ends with `for <class>`. Round 13's Truck evidence is real but only as strong as the player's word for which
+   vehicle they drove; the next round's will name the class.
+
+**And one useful negative: `unrecognised` appears zero times.** In a session with 749 explosion vetoes, a Gas Pillar
+blown up, Nobelisk chain reactions, and a Fluid Truck, every cause that touched flora was one the rules already name.
+That is the first time this has been checked by the absence of a line rather than by reasoning. It does not yet test
+the new first-sighting behaviour itself - the code landed after this build - so the mechanism is still unexercised.
 
 ## The save carrier (round 9: it works)
 
